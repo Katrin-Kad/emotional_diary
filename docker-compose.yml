@@ -68,31 +68,12 @@ services:
       nlp-service:
         condition: service_healthy
 
-  frontend-a:
+  frontend:
     build:
       context: ./frontend
-      args:
-        VARIANT: a
-    expose:
-      - "80"
-
-  frontend-b:
-    build:
-      context: ./frontend
-      args:
-        VARIANT: b
-    expose:
-      - "80"
-
-  router:
-    image: nginx:1.27-alpine
     ports:
       - "80:80"
-    volumes:
-      - ./nginx-ab/nginx.conf:/etc/nginx/conf.d/default.conf:ro
     depends_on:
-      - frontend-a
-      - frontend-b
       - node-api
 
 volumes:

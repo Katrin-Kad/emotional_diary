@@ -2,7 +2,6 @@
   font-family: 'Jost', sans-serif;
 }
 
-/* ── Top bar (back + date, inside content) ── */
 .topBar {
   display: flex;
   align-items: center;
@@ -33,7 +32,6 @@
   color: var(--accent);
 }
 
-/* ── Content ── */
 .content {
   max-width: 720px;
   margin: 0 auto;
@@ -49,7 +47,6 @@
   .strategyCard { gap: 10px; padding: 12px; }
 }
 
-/* ── Card ── */
 .card {
   background: #fff;
   border-radius: 16px;
@@ -84,7 +81,6 @@
   color: rgba(0, 0, 0, 0.55);
 }
 
-/* ── Emotion row ── */
 .emotionRow {
   display: flex;
   align-items: center;
@@ -110,7 +106,6 @@
   color: rgba(0, 0, 0, 0.35);
 }
 
-/* ── Mascot recommendation ── */
 .mascotRow {
   display: flex;
   gap: 16px;
@@ -144,7 +139,6 @@
   color: rgba(0, 0, 0, 0.69);
 }
 
-/* ── Strategies ── */
 .strategiesSection {
   display: flex;
   flex-direction: column;

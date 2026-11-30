@@ -1,8 +1,15 @@
 import { defineConfig } from 'vite';
-import react from '@vitejs/plugin-react';
+import { reactRouter } from '@react-router/dev/vite';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [reactRouter()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: () => 'app',
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {
