@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react';
+import Mascot, { type EmotionTrigger } from '../../../../components/Mascot/Mascot';
+import { useGetInsightQuery } from '../../../../shared/api/stats/statsApi';
+import { isEmotionalUI } from '../../../../shared/helpers/variant';
+import styles from '../../Stats.module.css';
+
+const periodLabel = (period: '3days' | '7days' | 'all') =>
+  period === '3days' ? 'Последние 3 дня' :
+  period === '7days' ? 'Последнюю неделю' :
+  'За всё время';
+
+const TAG_ACC: Record<string, string> = {
+  учёба: 'учёбу',
+  работа: 'работу',
+  отношения: 'отношения',
+  здоровье: 'здоровье',
+  друзья: 'друзей',
+  семья: 'семью',
+  отдых: 'отдых',
+};
+
+export default function InsightBanner() {
+  const { data: insight, isFetching } = useGetInsightQuery(undefined, { refetchOnMountOrArgChange: true });
+  const [emotionTrigger, setEmotionTrigger] = useState<EmotionTrigger | null>(null);
+
+  useEffect(() => {
+    if (insight?.emotion && isEmotionalUI) {
+      setEmotionTrigger({ emotion: insight.emotion, id: Date.now() });
+    }
+  }, [insight]);
+
+  const renderInsight = () => {
+    if (isFetching) return 'Загрузка...';
+    if (!insight || insight.period === 'none') {
+      return <span>Пока записей маловато — но я уже жду твоих мыслей</span>;
+    }
+    const { tag, emotion, recommendation, period } = insight;
+    const label = periodLabel(period);
+    if (tag) {
+      return (
+        <>
+          {label} ты чаще писал про <strong>{TAG_ACC[tag] ?? tag}</strong> — и в совновном это была{' '}
+          <strong className={`color-${emotion}`}>{emotion}</strong>. {recommendation}
+        </>
+      );
+    }
+    return (
+      <>
+        {label} чаще всего это была{' '}
+        <strong className={`color-${emotion}`}>{emotion}</strong>. {recommendation}
+      </>
+    );
+  };
+
+  return (
+    <div className={styles.insightRow}>
+      <div className={styles.insightMascot}>
+        <Mascot emotionTrigger={emotionTrigger} />
+      </div>
+      <div className={styles.insightBubble}>
+        <p className={styles.insightText}>{renderInsight()}</p>
+      </div>
+    </div>
+  );
+}

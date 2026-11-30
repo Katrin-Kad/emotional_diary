@@ -1,8 +1,45 @@
-node_modules/
+# Local environment files
 .env
+.env.*
+!.env.example
+!.env.*.example
+
+# JavaScript dependencies and generated output
+node_modules/
+npm-debug.log*
+*.tsbuildinfo
+frontend/dist/
+frontend/build/
+frontend/.react-router/
+frontend/coverage/
+frontend/playwright-report/
+frontend/test-results/
+node-api/coverage/
+
+# Python environments and generated output
 __pycache__/
 *.pyc
 .venv/
 *.egg-info/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# macOS
 .DS_Store
-frontend/dist/
+
+# Local agent configuration and project materials
+/AGENTS.md
+/.agents/
+/.codex/
+/CLAUDE.md
+/.claude/
+/docs/
+
+# Local verification tools
+/frontend/eslint.config.mjs
+/node-api/eslint.config.mjs
+/node-api/eslint-suppressions.json
+/scripts/
+/tools/
