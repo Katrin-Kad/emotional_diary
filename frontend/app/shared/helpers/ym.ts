@@ -1,3 +1,4 @@
+import type { Emotion } from './emotions';
 import { VARIANT } from './variant';
 
 export const YM_ID = 109271946;
@@ -8,14 +9,21 @@ declare global {
   }
 }
 
-type YmAction = 'hit' | 'reachGoal';
-
-export const ym = (action: YmAction, ...args: unknown[]): void => {
-  if (typeof window === 'undefined' || typeof window.ym !== 'function' || !YM_ID) return;
-  if (action === 'reachGoal') {
-    const [goalId, params] = args as [string, Record<string, unknown> | undefined];
-    window.ym(YM_ID, action, goalId, { ...params, variant: VARIANT });
-  } else {
-    window.ym(YM_ID, action, ...args);
-  }
+type GoalParams = {
+  emotion?: Emotion;
+  tags?: readonly string[];
 };
+
+export function ym(action: 'hit', pathname: string): void;
+export function ym(action: 'reachGoal', goalId: string, params?: GoalParams): void;
+export function ym(action: 'hit' | 'reachGoal', target: string, params?: GoalParams): void {
+  if (typeof window === 'undefined' || typeof window.ym !== 'function') return;
+  if (action === 'reachGoal') {
+    const goalParams: GoalParams & { variant: typeof VARIANT } = { variant: VARIANT };
+    if (params?.emotion !== undefined) goalParams.emotion = params.emotion;
+    if (params?.tags !== undefined) goalParams.tags = params.tags;
+    window.ym(YM_ID, action, target, goalParams);
+  } else {
+    window.ym(YM_ID, action, target);
+  }
+}

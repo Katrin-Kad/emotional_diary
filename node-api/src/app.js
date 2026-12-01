@@ -5,6 +5,14 @@ const swaggerSpec = require('./swagger');
 
 const app = express();
 app.use(express.json());
+app.use((err, req, res, next) => {
+  const { status } = err;
+  const clientError = Number.isInteger(status) && status >= 400 && status < 500;
+  console.error('Failed to parse JSON request');
+  res.status(clientError ? status : 500).json({
+    error: clientError ? 'Invalid request body' : 'Server error',
+  });
+});
 app.use(cookieParser());
 
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));

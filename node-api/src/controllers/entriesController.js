@@ -30,8 +30,8 @@ exports.createEntry = async (req, res) => {
     }
 
     res.json({ entryId, emotion, score, recommendation });
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to create diary entry');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -82,8 +82,8 @@ exports.getEntries = async (req, res) => {
       })),
       pagination: { page, limit, total },
     });
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to list diary entries');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -117,8 +117,8 @@ exports.getEntry = async (req, res) => {
       tags: r.tags,
       createdAt: r.created_at,
     });
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to load diary entry');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -135,8 +135,8 @@ exports.deleteEntry = async (req, res) => {
     );
     if (!result.rows.length) return res.status(404).json({ error: 'Entry not found' });
     res.json({ message: 'Deleted' });
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to delete diary entry');
     res.status(500).json({ error: 'Server error' });
   }
 };

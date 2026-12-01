@@ -8,8 +8,8 @@ router.post('/', authMiddleware, async (req, res) => {
   try {
     const result = await nlpService.analyzeEmotion(text);
     res.json(result);
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to analyze diary entry');
     res.status(503).json({ error: 'NLP service unavailable' });
   }
 });

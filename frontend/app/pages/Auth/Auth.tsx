@@ -50,7 +50,7 @@ export default function Auth() {
             <div className={styles.formRow}>
               <div>
                 <label>Имя</label>
-                <input type="text" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ваше имя" />
+                <input type="text" className="ym-disable-keys" value={name} onChange={(e) => setName(e.target.value)} placeholder="Ваше имя" />
               </div>
               <div>
                 <label>Пол</label>
@@ -67,6 +67,7 @@ export default function Auth() {
             <label>Почта</label>
             <input
               type="email"
+              className="ym-disable-keys"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="example@mail.com"
@@ -79,6 +80,7 @@ export default function Auth() {
             <label>Пароль</label>
             <input
               type="password"
+              className="ym-disable-keys"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Минимум 6 символов"
