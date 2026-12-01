@@ -80,7 +80,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
         </div>
         <div className={styles.card}>
           <div className={styles.timestamp}>{formatTimestamp(entry.createdAt)}</div>
-          <p className={styles.entryText}>{entry.text}</p>
+          <p className={`${styles.entryText} ym-hide-content`}>{entry.text}</p>
           {entry.tags?.length > 0 && (
             <div className={styles.tagsRow}>
               {entry.tags.map((t) => (
@@ -105,7 +105,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
             <div className={styles.emotionCircle} style={{ background: emotionColor + '33' }}>
               <EmotionIcon size={28} color={emotionColor} />
             </div>
-            <div className={styles.mascotText}>
+            <div className={`${styles.mascotText} ym-hide-content`}>
               <div className={styles.empathy}>{empathy || 'Понимаю тебя'}</div>
               <div className={styles.recommendation}>{entry.recommendation}</div>
             </div>
@@ -113,7 +113,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
         </div>
 
         {!isLoading && strategies.length > 0 && (
-          <div className={styles.strategiesSection}>
+          <div className={`${styles.strategiesSection} ym-hide-content`}>
             <div className={styles.strategiesTitle}>ПОПРОБУЙ СЕГОДНЯ</div>
             {strategies.map((s, i) => {
               const StrategyIcon = ICON_MAP[s.icon] || IconStar;

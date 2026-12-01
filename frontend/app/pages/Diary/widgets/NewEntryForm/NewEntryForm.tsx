@@ -87,6 +87,7 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
             <div className={styles.sectionTitle}>Новая запись</div>
             <form onSubmit={submit} className={styles.formGroup} style={{ gap: 10 }}>
               <textarea
+                className="ym-disable-keys"
                 value={text}
                 onChange={(e) => setText(e.target.value)}
                 placeholder={placeholder}
@@ -118,7 +119,7 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
               style={{ margin: '14px 0 0' }}
             >
               <span className={`emotion-badge badge-${result.emotion}`}>{result.emotion}</span>
-              <span className="entry-recommendation">{result.recommendation}</span>
+              <span className="entry-recommendation ym-hide-content">{result.recommendation}</span>
             </div>
           )}
         </div>

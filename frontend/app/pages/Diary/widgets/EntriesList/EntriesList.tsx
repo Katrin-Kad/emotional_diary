@@ -78,14 +78,14 @@ export default function EntriesList({ date, onDateChange, onSelect }: EntriesLis
                 </div>
               </div>
 
-              <div className={styles.entrySituation}>
+              <div className={`${styles.entrySituation} ym-hide-content`}>
                 <span className={styles.sitLabel}>Ситуация: </span>{entry.text}
               </div>
 
               <div className={`entry-emotion-band band-${entry.emotion}`}>
                 <span className={`emotion-badge badge-${entry.emotion}`}>{entry.emotion}</span>
                 {entry.recommendation && (
-                  <span className="entry-recommendation">{entry.recommendation}</span>
+                  <span className="entry-recommendation ym-hide-content">{entry.recommendation}</span>
                 )}
                 {entry.score != null && (
                   <span className="entry-score">{Math.round(entry.score * 100)}%</span>

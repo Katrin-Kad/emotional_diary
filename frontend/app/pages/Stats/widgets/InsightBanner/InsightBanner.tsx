@@ -58,7 +58,7 @@ export default function InsightBanner() {
         <Mascot emotionTrigger={emotionTrigger} />
       </div>
       <div className={styles.insightBubble}>
-        <p className={styles.insightText}>{renderInsight()}</p>
+        <p className={`${styles.insightText} ym-hide-content`}>{renderInsight()}</p>
       </div>
     </div>
   );
