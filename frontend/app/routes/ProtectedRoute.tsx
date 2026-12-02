@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router';
 import { useAppDispatch, useAppSelector } from '../shared/store/hooks';
-import { setAuthed } from '../shared/store/auth/authSlice';
+import { setSession } from '../shared/store/auth/authSlice';
 import { useLazyCheckSessionQuery } from '../shared/api/auth/authApi';
 
 export default function ProtectedRoute() {
@@ -13,8 +13,8 @@ export default function ProtectedRoute() {
     if (authed !== null) return;
     checkSession()
       .unwrap()
-      .then(() => dispatch(setAuthed(true)))
-      .catch(() => dispatch(setAuthed(false)));
+      .then((session) => dispatch(setSession(session)))
+      .catch(() => dispatch(setSession(null)));
   }, [authed, checkSession, dispatch]);
 
   if (authed === null) {

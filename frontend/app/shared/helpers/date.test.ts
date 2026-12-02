@@ -1,0 +1,20 @@
+import { afterEach, expect, test, vi } from 'vitest';
+import { localDate, monthAgo } from './date';
+
+afterEach(() => vi.useRealTimers());
+
+test('the diary uses the selected zone to find the calendar day', () => {
+  const evening = new Date('2020-06-05T19:30:00Z');
+  const afterMidnightInMoscow = new Date('2020-06-05T21:30:00Z');
+
+  expect(localDate('Europe/Moscow', evening)).toBe('2020-06-05');
+  expect(localDate('Europe/Moscow', afterMidnightInMoscow)).toBe('2020-06-06');
+  expect(localDate('America/New_York', afterMidnightInMoscow)).toBe('2020-06-05');
+});
+
+test('the trend range goes back 30 calendar days from the selected zone', () => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2020-03-31T21:30:00Z'));
+  expect(monthAgo('Europe/Moscow')).toBe('2020-03-02');
+  expect(monthAgo('America/New_York')).toBe('2020-03-01');
+});

@@ -1,18 +1,20 @@
 import { useState } from 'react';
 import { useGetTagStatsQuery, useGetTrendsQuery } from '../../../../shared/api/stats/statsApi';
-import { monthAgo, today } from '../../../../shared/helpers/date';
+import { localDate, monthAgo } from '../../../../shared/helpers/date';
+import { useAppSelector } from '../../../../shared/store/hooks';
 import styles from '../../Stats.module.css';
 
 const TRENDS_PER_PAGE = 5;
 
 const formatDate = (d: string) =>
-  new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
+  new Date(d).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short', timeZone: 'UTC' });
 
 export default function TrendsAndTags() {
   const [trendPage, setTrendPage] = useState(0);
+  const timezone = useAppSelector((state) => state.auth.timezone);
 
   const { data: trends = [] } = useGetTrendsQuery(
-    { from: monthAgo(), to: today() },
+    { from: monthAgo(timezone), to: localDate(timezone) },
     { refetchOnMountOrArgChange: true },
   );
   const { data: tagStats } = useGetTagStatsQuery(undefined, { refetchOnMountOrArgChange: true });

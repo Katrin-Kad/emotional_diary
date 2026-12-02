@@ -1,20 +1,23 @@
 import { createSlice, type PayloadAction } from '@reduxjs/toolkit';
+import { DEFAULT_TIMEZONE } from '../../helpers/date';
 
 export interface AuthState {
   authed: boolean | null;
+  timezone: string;
 }
 
-const initialState: AuthState = { authed: null };
+const initialState: AuthState = { authed: null, timezone: DEFAULT_TIMEZONE };
 
 const authSlice = createSlice({
   name: 'auth',
   initialState,
   reducers: {
-    setAuthed(state, action: PayloadAction<boolean | null>) {
-      state.authed = action.payload;
+    setSession(state, action: PayloadAction<{ timezone: string } | null>) {
+      state.authed = action.payload !== null;
+      state.timezone = action.payload?.timezone ?? DEFAULT_TIMEZONE;
     },
   },
 });
 
-export const { setAuthed } = authSlice.actions;
+export const { setSession } = authSlice.actions;
 export default authSlice.reducer;
