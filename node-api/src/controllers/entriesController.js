@@ -1,4 +1,5 @@
 const db = require('../db');
+const { ENTRY_DAY } = require('../db/localDay');
 const nlpService = require('../services/nlpService');
 const knowledgeBase = require('../services/knowledgeBase');
 
@@ -43,26 +44,27 @@ exports.getEntries = async (req, res) => {
   const { date } = req.query;
 
   try {
-    const countParams = [userId];
-    let countQuery = 'SELECT COUNT(*) FROM entries WHERE user_id = $1';
-    if (date) {
-      countParams.push(date);
-      countQuery += ` AND DATE(created_at) = $2`;
-    }
-    const totalResult = await db.query(countQuery, countParams);
-    const total = parseInt(totalResult.rows[0].count);
+    const params = date ? [userId, date] : [userId];
+    const { rows: [summary] } = await db.query(
+      `SELECT u.timezone, COUNT(e.id) AS count
+       FROM users u
+       LEFT JOIN entries e ON e.user_id = u.id${date ? ` AND ${ENTRY_DAY} = $2` : ''}
+       WHERE u.id = $1
+       GROUP BY u.id`,
+      params
+    );
+    const total = Number(summary?.count ?? 0);
 
-    const params = [userId];
     let query = `
       SELECT e.id, e.text, e.emotion, e.emotion_score, e.recommendation, e.created_at,
              COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
       FROM entries e
+      JOIN users u ON u.id = e.user_id
       LEFT JOIN entry_tags et ON et.entry_id = e.id
       LEFT JOIN tags t ON t.id = et.tag_id
       WHERE e.user_id = $1`;
     if (date) {
-      params.push(date);
-      query += ` AND DATE(e.created_at) = $${params.length}`;
+      query += ` AND ${ENTRY_DAY} = $2`;
     }
     params.push(limit, offset);
     query += ` GROUP BY e.id ORDER BY e.created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`;
@@ -70,6 +72,7 @@ exports.getEntries = async (req, res) => {
     const result = await db.query(query, params);
 
     res.json({
+      timezone: summary?.timezone ?? 'Europe/Moscow',
       data: result.rows.map((r) => ({
         id: r.id,
         text: r.text,
