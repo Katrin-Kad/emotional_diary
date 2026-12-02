@@ -41,40 +41,12 @@ docker compose up -d --build
 Параметры подключения к Neo4j и запуска приложения перечислены в шаблоне [`.env.example`](.env.example).
 Для локального запуска по HTTP задай `COOKIE_SECURE=false` в `.env`. В продакшене по HTTPS используй `COOKIE_SECURE=true`.
 
-## Как проверять
+## Миграции PostgreSQL
 
-Для фронтенда используй Node.js 22 (`frontend/.nvmrc`). Из корня проекта установи зависимости и проверь оба пакета:
+Перед запуском API Docker Compose применяет только новые миграции. Для ручного запуска задай `DATABASE_URL` и выполни `npm --prefix node-api run migrate` из корня проекта. Перед первым запуском на сервере сделай резервную копию базы.
 
-```bash
-npm --prefix frontend ci
-npm --prefix frontend test
-npm --prefix frontend run lint
-npm --prefix node-api ci
-npm --prefix node-api test
-npm --prefix node-api run lint
-```
-
-Тест фронтенда проверяет, что корневой компонент выводит дочерний маршрут. Тест API проверяет семь тегов из `GET /tags`. Neo4j и NLP подменяются в тесте. Для тестов с PostgreSQL указывай `TEST_DATABASE_URL` с адресом отдельной тестовой базы. Тест тегов работает без базы.
-
-Для проверки соответствия меток NLP используй Python 3.11 или 3.12. Тесты подменяют модель и работают без её скачивания:
-
-```bash
-cd nlp-service
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -r requirements-test.txt
-pytest
-```
-
-Для скриншотов из корня проекта установи Chromium, запусти приложение и выполни:
-
-```bash
-npm --prefix frontend exec -- playwright install chromium
-node tools/shots.mjs ref T01
-node tools/shots.mjs app T01 /
-```
-
-`ref` снимает макеты из `docs/design/screens`, `app` снимает запущенное приложение в ширинах 1280 и 390 пикселей. По умолчанию используется `http://localhost`. Другой локальный адрес можно передать в `SHOTS_URL`. Для закрытых страниц используй отдельный тестовый аккаунт через `SHOTS_EMAIL` и `SHOTS_PASSWORD`. Галерея сохраняется в `docs/reports/T01/index.html`. Обе команды также можно вызвать через `npm --prefix frontend run shots --`, передав режим, номер задачи и нужные маршруты или номера макетов.
+- Новую миграцию добавь в `node-api/migrations/` под следующим номером, например `002_add_column.sql`.
+- Для отката нужен файл `.down.sql`. Останови API, выполни `docker compose run --rm --no-deps node-api npm run migrate -- down` и запусти версию API, совместимую с прежней схемой. У `001_baseline` отката нет.
 
 ## A/B тестирование
 

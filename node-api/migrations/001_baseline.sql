@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS entry_tags (
   PRIMARY KEY (entry_id, tag_id)
 );
 
-INSERT INTO tags (name) VALUES
+INSERT INTO tags (name)
+SELECT initial_tags.name
+FROM (VALUES
   ('учёба'), ('работа'), ('отношения'), ('здоровье'), ('друзья'), ('семья'), ('отдых')
-ON CONFLICT DO NOTHING;
+) AS initial_tags(name)
+WHERE NOT EXISTS (SELECT 1 FROM tags WHERE tags.name = initial_tags.name)
+ON CONFLICT (name) DO NOTHING;
