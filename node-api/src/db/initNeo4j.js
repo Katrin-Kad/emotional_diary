@@ -1,17 +1,6 @@
 const driver = require('./neo4j');
+const EMOTIONS = require('./emotions');
 
-// ─── Эмоции ───────────────────────────────────────────────────────────────────
-const EMOTIONS = [
-  { name: 'нейтральный', color: '#4E87F2', animation: 'Спокойствие, наслаждение.webm', empathy: 'Всё под контролем', placeholder: 'Как прошёл твой день?',       recommendation: 'Всё идёт своим чередом'              },
-  { name: 'счастье',     color: '#FEDC54', animation: 'Счастье.webm',                  empathy: 'Рад за тебя',       placeholder: 'Чем поделишься сегодня?',     recommendation: 'Отличное настроение! Поделись позитивом' },
-  { name: 'грусть',      color: '#2CB6FE', animation: 'Грусть.webm',                   empathy: 'Понимаю тебя',      placeholder: 'Что сейчас на душе?',         recommendation: 'Позаботься о себе. Это пройдёт'      },
-  { name: 'энтузиазм',   color: '#FFA85C', animation: 'Радость.webm',                  empathy: 'Это заряжает',      placeholder: 'Что тебя вдохновляет?',       recommendation: 'Используй этот заряд энергии!'        },
-  { name: 'страх',       color: '#AD87E3', animation: 'Тревога.webm',                  empathy: 'Понимаю тебя',      placeholder: 'Что тебя беспокоит?',         recommendation: 'Сделай глубокий вдох. Ты справишься' },
-  { name: 'гнев',        color: '#F49191', animation: null,                            empathy: 'Слышу тебя',        placeholder: 'Что произошло?',              recommendation: 'Дай себе время успокоиться'           },
-  { name: 'отвращение',  color: '#7CC87C', animation: null,                            empathy: 'Понимаю тебя',      placeholder: 'Что тебя тревожит?',          recommendation: 'Прислушайся к своим чувствам'        },
-];
-
-// Противоположные эмоции — используются в аналитике и инсайтах
 const OPPOSITES = [
   ['счастье',    'грусть'],
   ['энтузиазм',  'отвращение'],
@@ -19,15 +8,12 @@ const OPPOSITES = [
   ['гнев',       'нейтральный'],
 ];
 
-// ─── Сферы жизни ──────────────────────────────────────────────────────────────
-// LifeArea объединяет теги по смыслу — используется в инсайтах маскота
 const LIFE_AREAS = [
   { name: 'самореализация', icon: 'ti-trophy',          tags: ['учёба', 'работа']               },
   { name: 'связи',          icon: 'ti-heart',            tags: ['отношения', 'друзья', 'семья']  },
   { name: 'ресурс',         icon: 'ti-battery-charging', tags: ['здоровье', 'отдых']             },
 ];
 
-// ─── Типы стратегий ───────────────────────────────────────────────────────────
 const STRATEGY_TYPES = [
   { name: 'телесная',    icon: 'ti-run',      description: 'Работа с телом и дыханием'       },
   { name: 'когнитивная', icon: 'ti-brain',    description: 'Работа с мыслями и убеждениями'  },
@@ -35,39 +21,27 @@ const STRATEGY_TYPES = [
   { name: 'рефлексия',   icon: 'ti-notebook', description: 'Осознание и принятие чувств'     },
 ];
 
-// ─── Стратегии ────────────────────────────────────────────────────────────────
-// name        — название практики
-// type        — тип (см. STRATEGY_TYPES)
-// duration    — примерное время в минутах
-// icon        — иконка из Tabler
-// description — короткое описание для интерфейса
 const STRATEGIES = [
-  // Телесные
   { name: 'дыхательная практика',  type: 'телесная',    duration: 5,  icon: 'ti-wind',     description: 'Замедли дыхание — тело успокоится за телом' },
   { name: 'прогулка',              type: 'телесная',    duration: 20, icon: 'ti-walk',     description: 'Движение помогает переключиться и выдохнуть'  },
   { name: 'физическая активность', type: 'телесная',    duration: 30, icon: 'ti-run',      description: 'Выброс энергии через тело снимает напряжение' },
   { name: 'сканирование тела',     type: 'телесная',    duration: 10, icon: 'ti-heart',    description: 'Пройдись вниманием по телу — где есть зажим?' },
 
-  // Когнитивные
   { name: 'разбить на шаги',            type: 'когнитивная', duration: 15, icon: 'ti-list',          description: 'Большая задача пугает. Маленькая — нет'       },
   { name: 'переосмыслить ситуацию',      type: 'когнитивная', duration: 10, icon: 'ti-brain',         description: 'Попробуй взглянуть на ситуацию со стороны'    },
   { name: 'написать что пугает',         type: 'когнитивная', duration: 10, icon: 'ti-pencil',        description: 'Страх на бумаге становится меньше'            },
   { name: 'список того что под контролем', type: 'когнитивная', duration: 10, icon: 'ti-checkbox',   description: 'Сосредоточься на том, что зависит от тебя'    },
 
-  // Социальные
   { name: 'написать близкому',   type: 'социальная', duration: 10, icon: 'ti-message', description: 'Иногда достаточно просто сказать как ты'         },
   { name: 'поделиться с кем-то', type: 'социальная', duration: 15, icon: 'ti-users',   description: 'Разделённая нагрузка становится легче'           },
   { name: 'попросить о помощи',  type: 'социальная', duration: 10, icon: 'ti-hand',    description: 'Просить о помощи — это не слабость'              },
 
-  // Рефлексия
   { name: 'описать чувство подробнее', type: 'рефлексия', duration: 10, icon: 'ti-notebook',  description: 'Назови что именно ты чувствуешь — это уже помогает' },
   { name: 'записать что помогло',      type: 'рефлексия', duration: 5,  icon: 'ti-star',      description: 'Зафиксируй момент, чтобы вернуться к нему'           },
   { name: 'наблюдать без оценки',      type: 'рефлексия', duration: 10, icon: 'ti-eye',       description: 'Просто замечай — без "хорошо" или "плохо"'           },
   { name: 'музыка или творчество',     type: 'рефлексия', duration: 20, icon: 'ti-music',     description: 'Дай чувству выйти через что-то созданное'            },
 ];
 
-// ─── Связи: эмоция → стратегии ────────────────────────────────────────────────
-// Какие стратегии подходят для каждой эмоции в целом
 const EMOTION_STRATEGIES = [
   ['страх',      ['дыхательная практика', 'разбить на шаги', 'написать что пугает', 'список того что под контролем']],
   ['грусть',     ['описать чувство подробнее', 'написать близкому', 'прогулка', 'музыка или творчество']],
@@ -78,10 +52,6 @@ const EMOTION_STRATEGIES = [
   ['нейтральный',['наблюдать без оценки', 'сканирование тела', 'описать чувство подробнее']],
 ];
 
-// ─── Связи: стратегия → теги ──────────────────────────────────────────────────
-// Какие стратегии особенно подходят к конкретным тегам.
-// Это и определяет "рекомендуемую" стратегию:
-// рекомендуется та, что одновременно связана с эмоцией (SUGGESTS) и тегом (HELPS_WITH)
 const STRATEGY_TAGS = [
   ['разбить на шаги',               ['учёба', 'работа']],
   ['список того что под контролем',  ['учёба', 'работа']],
@@ -100,8 +70,6 @@ const STRATEGY_TAGS = [
   ['музыка или творчество',          ['отдых', 'отношения', 'друзья']],
 ];
 
-// ─── Правила: тег + эмоция → текст рекомендации ──────────────────────────────
-// Остаётся без изменений — короткая фраза маскота после записи
 const RULES = [
   ['учёба', 'нейтральный', 'Ты справляешься — и это уже немало. Продолжай в своём темпе'],
   ['учёба', 'счастье',     'Как здорово, когда учёба по-настоящему увлекает. Лови этот момент'],
@@ -160,12 +128,10 @@ const RULES = [
   ['отдых', 'отвращение',  'Если отдых не приносит удовольствия — возможно, ты ищешь не то. Что тебя по-настоящему восстанавливает?'],
 ];
 
-// ─── Инициализация ────────────────────────────────────────────────────────────
 async function initNeo4j() {
   const session = driver.session();
   try {
 
-    // 1. Эмоции
     for (const e of EMOTIONS) {
       await session.run(
         `MERGE (em:Emotion {name: $name})
@@ -176,7 +142,6 @@ async function initNeo4j() {
       );
     }
 
-    // 2. Противоположные эмоции
     for (const [a, b] of OPPOSITES) {
       await session.run(
         `MATCH (a:Emotion {name: $a}), (b:Emotion {name: $b})
@@ -186,13 +151,11 @@ async function initNeo4j() {
       );
     }
 
-    // 3. Теги
     const allTags = LIFE_AREAS.flatMap(area => area.tags);
     for (const tag of allTags) {
       await session.run('MERGE (t:Tag {name: $name})', { name: tag });
     }
 
-    // 4. Сферы жизни + связи с тегами
     for (const area of LIFE_AREAS) {
       await session.run(
         'MERGE (a:LifeArea {name: $name}) SET a.icon = $icon',
@@ -207,7 +170,6 @@ async function initNeo4j() {
       }
     }
 
-    // 5. Типы стратегий
     for (const st of STRATEGY_TYPES) {
       await session.run(
         `MERGE (s:StrategyType {name: $name})
@@ -216,7 +178,6 @@ async function initNeo4j() {
       );
     }
 
-    // 6. Стратегии + связь с типом
     for (const s of STRATEGIES) {
       await session.run(
         `MERGE (st:Strategy {name: $name})
@@ -230,7 +191,6 @@ async function initNeo4j() {
       );
     }
 
-    // 7. Эмоция → стратегии (SUGGESTS)
     for (const [emotion, strategies] of EMOTION_STRATEGIES) {
       for (const strategy of strategies) {
         await session.run(
@@ -241,8 +201,6 @@ async function initNeo4j() {
       }
     }
 
-    // 8. Стратегия → теги (HELPS_WITH)
-    // Именно пересечение SUGGESTS + HELPS_WITH определяет "рекомендуемую" стратегию
     for (const [strategy, tags] of STRATEGY_TAGS) {
       for (const tag of tags) {
         await session.run(
@@ -253,7 +211,6 @@ async function initNeo4j() {
       }
     }
 
-    // 9. Правила тег + эмоция → текст (остаётся для фразы маскота)
     for (const [tag, emotion, recommendation] of RULES) {
       await session.run(
         `MATCH (t:Tag {name: $tag}), (em:Emotion {name: $emotion})
