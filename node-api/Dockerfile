@@ -4,4 +4,4 @@ COPY package*.json ./
 RUN npm install --only=production
 COPY . .
 EXPOSE 3000
-CMD ["node", "src/server.js"]
+CMD ["sh", "-c", "npm run migrate && exec node src/server.js"]
