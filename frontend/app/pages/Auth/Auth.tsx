@@ -28,7 +28,6 @@ export default function Auth() {
         await login({ email, password }).unwrap();
       } else {
         await register({ email, password, name, gender }).unwrap();
-        await login({ email, password }).unwrap();
       }
       window.location.assign('/diary');
     } catch (err) {

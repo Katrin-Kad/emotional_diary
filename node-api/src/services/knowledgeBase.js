@@ -1,4 +1,7 @@
 const driver = require('../db/neo4j');
+const EMOTIONS = require('../db/emotions');
+
+const neutralEmotion = EMOTIONS.find(({ name }) => name === 'нейтральный');
 
 exports.getRecommendation = async (emotion, tag) => {
   const session = driver.session();
@@ -13,7 +16,6 @@ exports.getRecommendation = async (emotion, tag) => {
         return { recommendation: ruleRes.records[0].get('recommendation') };
       }
     }
-    // Дефолт — из узла эмоции в графе
     const emRes = await session.run(
       `MATCH (em:Emotion {name: $emotion}) RETURN em.recommendation AS recommendation`,
       { emotion }
@@ -31,7 +33,6 @@ exports.getRecommendation = async (emotion, tag) => {
 exports.getStrategies = async (emotion, tag) => {
   const session = driver.session();
   try {
-    // Сфера тега из графа
     let sphere = null;
     if (tag) {
       const sr = await session.run(
@@ -41,14 +42,12 @@ exports.getStrategies = async (emotion, tag) => {
       if (sr.records.length) sphere = sr.records[0].get('sphere');
     }
 
-    // Фраза эмпатии из узла эмоции
     const er = await session.run(
       `MATCH (em:Emotion {name: $emotion}) RETURN em.empathy AS empathy`,
       { emotion }
     );
     const empathy = er.records.length ? er.records[0].get('empathy') : 'Понимаю тебя';
 
-    // Стратегии
     let result;
     if (tag) {
       result = await session.run(
@@ -114,6 +113,6 @@ exports.getUiReaction = async (emotion) => {
   } finally {
     await session.close();
   }
-  const def = DEFAULTS[emotion];
-  return { color: def?.color || '#4E87F2', animation: def?.animation || null };
+  const { color, animation, placeholder } = EMOTIONS.find(({ name }) => name === emotion) ?? neutralEmotion;
+  return { color, animation, placeholder };
 };
