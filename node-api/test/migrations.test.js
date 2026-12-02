@@ -28,13 +28,18 @@ async function useTestSchema(t) {
 }
 
 test('PostgreSQL migrations', { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' }, async (t) => {
+  const baselineDirectory = await mkdtemp(join(tmpdir(), 'affecta-baseline-'));
+  t.after(() => rm(baselineDirectory, { recursive: true, force: true }));
+  await copyFile(baseline, join(baselineDirectory, '001_baseline.sql'));
+  const migrateBaseline = (client, direction = 'up') => runMigrations(client, { directory: baselineDirectory, direction });
+
   await t.test('a fresh schema is initialized once, even with concurrent runners', async (t) => {
     const { client, schema } = await useTestSchema(t);
     const concurrent = new Client({ connectionString });
     await concurrent.connect();
     try {
       await concurrent.query(`SET search_path TO ${schema}`);
-      const results = await Promise.all([runMigrations(client), runMigrations(concurrent)]);
+      const results = await Promise.all([migrateBaseline(client), migrateBaseline(concurrent)]);
       assert.deepEqual(results.flat(), ['001_baseline']);
     } finally {
       await concurrent.end();
@@ -48,7 +53,7 @@ test('PostgreSQL migrations', { skip: !connectionString && 'Set TEST_DATABASE_UR
 
     const journal = (await applied(client)).rows;
     assert.deepEqual(journal.map(({ name }) => name), ['001_baseline']);
-    assert.deepEqual(await runMigrations(client), []);
+    assert.deepEqual(await migrateBaseline(client), []);
     assert.deepEqual((await applied(client)).rows, journal);
   });
 
@@ -71,8 +76,8 @@ test('PostgreSQL migrations', { skip: !connectionString && 'Set TEST_DATABASE_UR
     const data = (await snapshot()).rows;
     const tagsBefore = (await client.query('SELECT id, name FROM tags ORDER BY id')).rows;
     assert.equal(data.length, 1);
-    assert.deepEqual(await runMigrations(client), ['001_baseline']);
-    await assert.rejects(runMigrations(client, { direction: 'down' }), /001_baseline has no rollback SQL/);
+    assert.deepEqual(await migrateBaseline(client), ['001_baseline']);
+    await assert.rejects(migrateBaseline(client, 'down'), /001_baseline has no rollback SQL/);
     assert.deepEqual((await snapshot()).rows, data);
     assert.deepEqual((await client.query('SELECT id, name FROM tags ORDER BY id')).rows, tagsBefore);
     assert.deepEqual((await applied(client)).rows.map(({ name }) => name), ['001_baseline']);
