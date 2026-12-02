@@ -8,6 +8,8 @@ import {
 } from '@tabler/icons-react';
 import { useGetStrategiesQuery } from '../../../../shared/api/strategies/strategiesApi';
 import { EMOTION_COLORS, type Emotion } from '../../../../shared/helpers/emotions';
+import { localDate } from '../../../../shared/helpers/date';
+import { useAppSelector } from '../../../../shared/store/hooks';
 import type { Entry } from '../../../../shared/api/entries/entriesApi';
 import styles from './EntryDetail.module.css';
 
@@ -41,17 +43,16 @@ const SPHERE_LABEL: Record<string, string> = {
   ресурс: 'сфера ресурса',
 };
 
-const formatHeaderDate = (createdAt: string) => {
+const formatHeaderDate = (createdAt: string, timeZone: string) => {
   const d = new Date(createdAt);
-  return 'Запись от ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  return 'Запись от ' + d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone });
 };
 
-const formatTimestamp = (createdAt: string) => {
+const formatTimestamp = (createdAt: string, timeZone: string) => {
   const d = new Date(createdAt);
-  const today = new Date();
-  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
-  if (d.toDateString() === today.toDateString()) return `сегодня, ${time}`;
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) + `, ${time}`;
+  const time = d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', timeZone });
+  if (localDate(timeZone, d) === localDate(timeZone)) return `сегодня, ${time}`;
+  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone }) + `, ${time}`;
 };
 
 interface EntryDetailProps {
@@ -60,6 +61,7 @@ interface EntryDetailProps {
 }
 
 export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
+  const timezone = useAppSelector((state) => state.auth.timezone);
   const primaryTag = entry.tags?.[0] || null;
   const EmotionIcon = EMOTION_ICONS[entry.emotion] || IconMoodConfuzed;
   const emotionColor = EMOTION_COLORS[entry.emotion] || '#4E87F2';
@@ -76,10 +78,10 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
           <button className={styles.backBtn} onClick={onBack}>
             <IconArrowLeft size={20} />
           </button>
-          <span className={styles.headerTitle}>{formatHeaderDate(entry.createdAt)}</span>
+          <span className={styles.headerTitle}>{formatHeaderDate(entry.createdAt, timezone)}</span>
         </div>
         <div className={styles.card}>
-          <div className={styles.timestamp}>{formatTimestamp(entry.createdAt)}</div>
+          <div className={styles.timestamp}>{formatTimestamp(entry.createdAt, timezone)}</div>
           <p className={`${styles.entryText} ym-hide-content`}>{entry.text}</p>
           {entry.tags?.length > 0 && (
             <div className={styles.tagsRow}>

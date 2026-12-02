@@ -12,6 +12,7 @@ export interface Entry {
 }
 
 export interface EntriesPage {
+  timezone: string;
   data: Entry[];
   pagination: { page: number; limit: number; total: number };
 }

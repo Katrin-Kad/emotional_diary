@@ -24,10 +24,11 @@ export default function Auth() {
     e.preventDefault();
     setError('');
     try {
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       if (tab === 'login') {
-        await login({ email, password }).unwrap();
+        await login({ email, password, timezone }).unwrap();
       } else {
-        await register({ email, password, name, gender }).unwrap();
+        await register({ email, password, name, gender, timezone }).unwrap();
       }
       window.location.assign('/diary');
     } catch (err) {

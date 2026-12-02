@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAppDispatch } from '../../shared/store/hooks';
-import { setAuthed } from '../../shared/store/auth/authSlice';
+import { setSession } from '../../shared/store/auth/authSlice';
 import { useLogoutMutation } from '../../shared/api/auth/authApi';
 import { applyTheme } from '../../shared/helpers/theme';
 import { ym } from '../../shared/helpers/ym';
@@ -20,7 +20,7 @@ export default function AppShell() {
   const handleLogout = async () => {
     await logout().catch(() => {});
     applyTheme('нейтральный');
-    dispatch(setAuthed(false));
+    dispatch(setSession(null));
     navigate('/login');
   };
 

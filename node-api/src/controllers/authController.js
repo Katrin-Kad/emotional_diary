@@ -21,8 +21,18 @@ function setSessionCookie(res, user) {
   res.cookie('token', token, { ...TOKEN_COOKIE_OPTIONS, maxAge: 7 * 24 * 60 * 60 * 1000 });
 }
 
+function getBrowserTimezone(value) {
+  if (typeof value !== 'string' || value.length > 128) return null;
+  try {
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return value;
+  } catch {
+    return null;
+  }
+}
+
 exports.register = async (req, res) => {
-  const { email, password, name, gender } = req.body;
+  const { email, password, name, gender, timezone } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
@@ -31,8 +41,10 @@ exports.register = async (req, res) => {
 
     const password_hash = await bcrypt.hash(password, 10);
     const result = await db.query(
-      'INSERT INTO users (email, password_hash, name, gender) VALUES ($1, $2, $3, $4) RETURNING id, email, name, gender',
-      [email, password_hash, name || null, gender || null]
+      `INSERT INTO users (email, password_hash, name, gender, timezone)
+       VALUES ($1, $2, $3, $4, COALESCE((SELECT name FROM pg_timezone_names WHERE name = $5), 'Europe/Moscow'))
+       RETURNING id, email, name, gender`,
+      [email, password_hash, name || null, gender || null, getBrowserTimezone(timezone)]
     );
     const user = result.rows[0];
 
@@ -49,7 +61,7 @@ exports.register = async (req, res) => {
 };
 
 exports.login = async (req, res) => {
-  const { email, password } = req.body;
+  const { email, password, timezone } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
@@ -59,6 +71,14 @@ exports.login = async (req, res) => {
 
     const valid = await bcrypt.compare(password, user.password_hash);
     if (!valid) return res.status(401).json({ error: 'Invalid credentials' });
+
+    const browserTimezone = getBrowserTimezone(timezone);
+    if (browserTimezone && browserTimezone !== user.timezone) {
+      await db.query(
+        'UPDATE users SET timezone = $2 WHERE id = $1 AND EXISTS (SELECT 1 FROM pg_timezone_names WHERE name = $2)',
+        [user.id, browserTimezone]
+      );
+    }
 
     setSessionCookie(res, user);
     res.cookie('ab', user.ab_variant, AB_COOKIE_OPTIONS);

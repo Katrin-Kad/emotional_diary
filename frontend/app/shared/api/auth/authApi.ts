@@ -1,15 +1,18 @@
 import { baseApi } from '../baseApi';
+import type { EntriesPage } from '../entries/entriesApi';
 
 export interface RegisterRequest {
   email: string;
   password: string;
   name: string;
   gender: string;
+  timezone?: string;
 }
 
 export interface LoginRequest {
   email: string;
   password: string;
+  timezone?: string;
 }
 
 export interface User {
@@ -35,7 +38,7 @@ export const authApi = baseApi.injectEndpoints({
     logout: builder.mutation<{ message: string }, void>({
       query: () => ({ url: '/auth/logout', method: 'POST' }),
     }),
-    checkSession: builder.query<void, void>({
+    checkSession: builder.query<Pick<EntriesPage, 'timezone'>, void>({
       query: () => ({ url: '/entries', method: 'GET', params: { page: 1, limit: 1 } }),
     }),
   }),

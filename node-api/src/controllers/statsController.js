@@ -1,4 +1,5 @@
 const db = require('../db');
+const { ENTRY_DAY, TODAY } = require('../db/localDay');
 const knowledgeBase = require('../services/knowledgeBase');
 
 const EMOTIONS = ['нейтральный', 'счастье', 'грусть', 'энтузиазм', 'страх', 'гнев', 'отвращение'];
@@ -7,34 +8,26 @@ const TAGS = ['учёба', 'работа', 'отношения', 'здоров�
 exports.getSummary = async (req, res) => {
   const userId = req.user.id;
   try {
-    const [totalRes, daysRes, datesRes] = await Promise.all([
-      db.query('SELECT COUNT(*) FROM entries WHERE user_id = $1', [userId]),
-      db.query('SELECT COUNT(DISTINCT DATE(created_at)) FROM entries WHERE user_id = $1', [userId]),
-      db.query('SELECT DISTINCT DATE(created_at) as d FROM entries WHERE user_id = $1 ORDER BY d DESC', [userId]),
-    ]);
+    const { rows } = await db.query(
+      `SELECT ${TODAY} - ${ENTRY_DAY} AS days_ago, COUNT(*) AS count
+       FROM entries e JOIN users u ON u.id = e.user_id
+       WHERE e.user_id = $1
+       GROUP BY days_ago ORDER BY days_ago`,
+      [userId]
+    );
 
     let streak = 0;
-    const dates = datesRes.rows.map(r =>
-      (r.d instanceof Date ? r.d : new Date(r.d)).toISOString().slice(0, 10)
-    );
-    if (dates.length > 0) {
-      const today = new Date().toISOString().slice(0, 10);
-      const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
-      let current = dates[0] === today ? today : dates[0] === yesterday ? yesterday : null;
-      if (current) {
-        streak = 1;
-        for (let i = 1; i < dates.length; i++) {
-          const d = new Date(current + 'T00:00:00Z');
-          d.setUTCDate(d.getUTCDate() - 1);
-          const prev = d.toISOString().slice(0, 10);
-          if (dates[i] === prev) { streak++; current = prev; } else break;
-        }
+    const start = rows[0]?.days_ago;
+    if (start === 0 || start === 1) {
+      for (const { days_ago } of rows) {
+        if (days_ago !== start + streak) break;
+        streak++;
       }
     }
 
     res.json({
-      totalEntries: parseInt(totalRes.rows[0].count),
-      activeDays: parseInt(daysRes.rows[0].count),
+      totalEntries: rows.reduce((total, { count }) => total + Number(count), 0),
+      activeDays: rows.filter(({ days_ago }) => days_ago !== null).length,
       streak,
     });
   } catch (err) {
@@ -48,29 +41,24 @@ exports.getEmotionStats = async (req, res) => {
   const { date, tag } = req.query;
 
   try {
-    let query, params;
-
+    const params = [userId];
+    let query = `SELECT e.emotion, COUNT(*) FROM entries e
+      JOIN users u ON u.id = e.user_id
+      WHERE e.user_id = $1`;
     if (tag === 'другое') {
-      params = [userId];
-      query = `SELECT e.emotion, COUNT(*) FROM entries e
-        WHERE e.user_id = $1
-        AND NOT EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id)`;
-      if (date) { query += ' AND DATE(e.created_at) = $2'; params.push(date); }
-      query += ' GROUP BY e.emotion';
+      query += ' AND NOT EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id)';
     } else if (tag) {
-      params = [userId, tag];
-      query = `SELECT e.emotion, COUNT(*) FROM entries e
-        JOIN entry_tags et ON et.entry_id = e.id
-        JOIN tags t ON t.id = et.tag_id
-        WHERE e.user_id = $1 AND t.name = $2`;
-      if (date) { query += ' AND DATE(e.created_at) = $3'; params.push(date); }
-      query += ' GROUP BY e.emotion';
-    } else {
-      params = [userId];
-      query = 'SELECT emotion, COUNT(*) FROM entries WHERE user_id = $1';
-      if (date) { query += ' AND DATE(created_at) = $2'; params.push(date); }
-      query += ' GROUP BY emotion';
+      params.push(tag);
+      query += ` AND EXISTS (
+        SELECT 1 FROM entry_tags et JOIN tags t ON t.id = et.tag_id
+        WHERE et.entry_id = e.id AND t.name = $2
+      )`;
     }
+    if (date) {
+      params.push(date);
+      query += ` AND ${ENTRY_DAY} = $${params.length}`;
+    }
+    query += ' GROUP BY e.emotion';
 
     const result = await db.query(query, params);
     const stats = Object.fromEntries(EMOTIONS.map((e) => [e, 0]));
@@ -91,23 +79,22 @@ exports.getTagStats = async (req, res) => {
   const { date } = req.query;
 
   try {
-    const params = [userId];
-    let query = `SELECT t.name, COUNT(*) FROM entries e
+    const params = date ? [userId, date] : [userId];
+    const dateFilter = date ? ` AND ${ENTRY_DAY} = $2` : '';
+    const query = `SELECT t.name, COUNT(*) FROM entries e
+      JOIN users u ON u.id = e.user_id
       JOIN entry_tags et ON et.entry_id = e.id
       JOIN tags t ON t.id = et.tag_id
-      WHERE e.user_id = $1`;
-    if (date) {
-      query += ' AND DATE(e.created_at) = $2';
-      params.push(date);
-    }
-    query += ' GROUP BY t.name ORDER BY COUNT(*) DESC';
+      WHERE e.user_id = $1${dateFilter}
+      GROUP BY t.name ORDER BY COUNT(*) DESC`;
 
     const [result, otherRes] = await Promise.all([
       db.query(query, params),
       db.query(
-        `SELECT COUNT(*) FROM entries e WHERE e.user_id = $1
+        `SELECT COUNT(*) FROM entries e JOIN users u ON u.id = e.user_id
+         WHERE e.user_id = $1${dateFilter}
          AND NOT EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id)`,
-        [userId]
+        params
       ),
     ]);
     const stats = Object.fromEntries(TAGS.map((t) => [t, 0]));
@@ -130,19 +117,18 @@ exports.getTrends = async (req, res) => {
 
   try {
     const params = [userId];
-    let query = `SELECT DATE(created_at) AS date, emotion, COUNT(*) AS cnt
-      FROM entries WHERE user_id = $1`;
-    if (from) { params.push(from); query += ` AND DATE(created_at) >= $${params.length}`; }
-    if (to)   { params.push(to);   query += ` AND DATE(created_at) <= $${params.length}`; }
-    query += ' GROUP BY DATE(created_at), emotion ORDER BY date ASC';
+    let query = `SELECT to_char(${ENTRY_DAY}, 'YYYY-MM-DD') AS date, e.emotion, COUNT(*) AS cnt
+      FROM entries e JOIN users u ON u.id = e.user_id WHERE e.user_id = $1`;
+    if (from) { params.push(from); query += ` AND ${ENTRY_DAY} >= $${params.length}`; }
+    if (to)   { params.push(to);   query += ` AND ${ENTRY_DAY} <= $${params.length}`; }
+    query += ` GROUP BY ${ENTRY_DAY}, e.emotion ORDER BY date ASC`;
 
     const result = await db.query(query, params);
 
     const byDate = {};
-    for (const row of result.rows) {
-      const d = row.date instanceof Date ? row.date.toISOString().slice(0, 10) : String(row.date).slice(0, 10);
-      if (!byDate[d]) byDate[d] = [];
-      byDate[d].push({ emotion: row.emotion, cnt: parseInt(row.cnt) });
+    for (const { date, emotion, cnt } of result.rows) {
+      if (!byDate[date]) byDate[date] = [];
+      byDate[date].push({ emotion, cnt: Number(cnt) });
     }
 
     const trends = Object.entries(byDate)
@@ -170,36 +156,30 @@ exports.getInsight = async (req, res) => {
 
   try {
     for (const { days, label } of periods) {
-      const params = [userId];
-      let entryDateClause  = '';
-      let joinedDateClause = '';
-
-      if (days !== null) {
-        const from = new Date();
-        from.setDate(from.getDate() - days);
-        params.push(from.toISOString().slice(0, 10));
-        entryDateClause  = ' AND DATE(created_at) >= $2';
-        joinedDateClause = ' AND DATE(e.created_at) >= $2';
-      }
+      const params = days === null ? [userId] : [userId, days];
+      const dateFilter = days === null ? '' : ` AND ${ENTRY_DAY} >= ${TODAY} - $2::integer`;
 
       const countRes = await db.query(
-        `SELECT COUNT(*) FROM entries WHERE user_id = $1${entryDateClause}`,
+        `SELECT COUNT(*) FROM entries e JOIN users u ON u.id = e.user_id
+         WHERE e.user_id = $1${dateFilter}`,
         params
       );
       if (parseInt(countRes.rows[0].count) === 0) continue;
 
       const [emotionRes, tagRes] = await Promise.all([
         db.query(
-          `SELECT emotion, COUNT(*) as cnt FROM entries WHERE user_id = $1${entryDateClause}
-           GROUP BY emotion ORDER BY cnt DESC LIMIT 1`,
+          `SELECT e.emotion, COUNT(*) as cnt FROM entries e JOIN users u ON u.id = e.user_id
+           WHERE e.user_id = $1${dateFilter}
+           GROUP BY e.emotion ORDER BY cnt DESC LIMIT 1`,
           params
         ),
         db.query(
           `SELECT t.name, COUNT(*) as cnt
            FROM entries e
+           JOIN users u ON u.id = e.user_id
            JOIN entry_tags et ON et.entry_id = e.id
            JOIN tags t ON t.id = et.tag_id
-           WHERE e.user_id = $1${joinedDateClause}
+           WHERE e.user_id = $1${dateFilter}
            GROUP BY t.name ORDER BY cnt DESC LIMIT 1`,
           params
         ),
