@@ -5,7 +5,6 @@ const knowledgeBase = require('../services/knowledgeBase');
 exports.createEntry = async (req, res) => {
   const { text, tags = [] } = req.body;
   const userId = req.user.id;
-  if (!text) return res.status(400).json({ error: 'Text is required' });
 
   try {
     const { emotion, score } = await nlpService.analyzeEmotion(text);

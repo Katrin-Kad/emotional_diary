@@ -1,5 +1,10 @@
 require('dotenv').config();
 
+if (!process.env.JWT_SECRET?.trim()) {
+  console.error('JWT_SECRET is required to start the API server');
+  process.exit(1);
+}
+
 const app = require('./app');
 const initNeo4j = require('./db/initNeo4j');
 
