@@ -15,8 +15,9 @@ export default function SessionLayout() {
     else if (isError) dispatch(setSession(null));
   }, [authed, dispatch, isError, session]);
 
-  if (authed === null) {
-    return <div className="spinner" style={{ paddingTop: 120 }}>Загрузка...</div>;
-  }
   return <Outlet />;
+}
+
+export function SessionPending() {
+  return <div className="spinner" role="status">Загрузка...</div>;
 }

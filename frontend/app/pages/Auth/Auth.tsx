@@ -3,7 +3,6 @@ import { Link, useLocation, useMatch } from 'react-router';
 import { useLoginMutation, useRegisterMutation } from '../../shared/api/auth/authApi';
 import { nextPageSearch, readNextPage } from '../../shared/helpers/authRedirect';
 import { getApiErrorMessage } from '../../shared/helpers/errors';
-import Logo from '../../components/Logo/Logo';
 import styles from './Auth.module.css';
 
 const GENDERS = ['', 'Мужской', 'Женский', 'Другой'];
@@ -43,8 +42,6 @@ export default function Auth() {
 
   return (
     <div className={styles.authPage}>
-      <Logo size="large" className={styles.authLogo} />
-
       <div className={styles.authCard}>
         <div className={styles.authCardTitle}>
           {!isSignup ? 'Приятно снова встретиться!' : 'Давай знакомиться!'}

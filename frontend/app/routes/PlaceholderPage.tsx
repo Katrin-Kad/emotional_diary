@@ -2,10 +2,11 @@ import { Link, matchPath, useLocation } from 'react-router';
 import PageFrame from './PageFrame';
 
 const pages = [
-  ['/profile', 'Профиль'],
   ['/articles', 'Статьи'],
   ['/articles/:slug', 'Статья'],
   ['/psy', 'Для психологов'],
+  ['/about', 'О проекте'],
+  ['/contacts', 'Контакты'],
   ['/privacy', 'Политика конфиденциальности'],
   ['/consent', 'Согласие на участие в исследовании'],
   ['/terms', 'Условия использования'],
