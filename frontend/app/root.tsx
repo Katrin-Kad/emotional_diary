@@ -3,6 +3,13 @@ import { Links, Meta, Outlet, Scripts, ScrollRestoration } from 'react-router';
 import { Provider } from 'react-redux';
 import { store } from './shared/store';
 import { VARIANT } from './shared/helpers/variant';
+import './styles/tokens.css';
+import '@fontsource/onest/300.css';
+import '@fontsource/onest/400.css';
+import '@fontsource/onest/500.css';
+import '@fontsource/onest/600.css';
+import '@fontsource/onest/700.css';
+import '@fontsource/montserrat-alternates/700.css';
 import './app.css';
 
 const YM_INIT_SCRIPT = `
@@ -25,13 +32,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title>Affecta</title>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inria+Sans:wght@700&family=Jost:wght@300;400;500&family=Koh+Santepheap&display=swap"
-          rel="stylesheet"
-        />
+        <title>Аффекта</title>
+        <link rel="icon" type="image/png" sizes="32x32" href="/ghost-32.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/ghost-180.png" />
         <script suppressHydrationWarning dangerouslySetInnerHTML={{ __html: YM_INIT_SCRIPT }} />
         <Meta />
         <Links />

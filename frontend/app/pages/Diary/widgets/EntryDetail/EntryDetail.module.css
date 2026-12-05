@@ -1,5 +1,5 @@
 .page {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
 }
 
 .topBar {
@@ -23,13 +23,13 @@
   transition: all 0.2s;
   flex-shrink: 0;
 }
-.backBtn:hover { border-color: var(--accent); color: var(--accent); }
+.backBtn:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
 
 .headerTitle {
-  font-family: 'Inria Sans', Georgia, serif;
+  font-family: var(--f-ui);
   font-weight: 700;
   font-size: 1.1rem;
-  color: var(--accent);
+  color: var(--ui-accent);
 }
 
 .content {
@@ -190,9 +190,9 @@
 .recommendedBadge {
   padding: 4px 12px;
   border-radius: 20px;
-  border: 1.5px solid var(--accent);
+  border: 1.5px solid var(--ui-accent);
   font-size: 0.72rem;
-  color: var(--accent);
+  color: var(--ui-accent);
   white-space: nowrap;
   flex-shrink: 0;
 }

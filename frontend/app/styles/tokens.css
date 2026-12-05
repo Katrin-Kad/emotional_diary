@@ -1,0 +1,69 @@
+/* Аффекта — дизайн-токены. Источник: prototypes/01-ekrany-interaktivno.html */
+
+/* Шрифты: Onest — интерфейс; Montserrat Alternates 700 — только логотип.
+   В Montserrat Alternates кириллическая «т» похожа на латинскую m,
+   поэтому для логотипа подмешиваем «т» из обычного Montserrat через unicode-range. */
+@font-face {
+  font-family: 'BrandT';
+  font-weight: 700;
+  font-display: swap;
+  unicode-range: U+0442; /* т */
+  src: url('/fonts/montserrat-cyrillic-700-normal.woff2') format('woff2'); /* из @fontsource/montserrat */
+}
+
+:root {
+  /* Бренд */
+  --accent: #3F7CF0;          /* синий: кнопки, активная вкладка, логотип */
+  --accent-soft: #E8EFFE;
+  --accent-deep: #24427E;
+
+  /* Нейтральные (с лёгким синим оттенком) */
+  --bg: #F6F8FD;              /* фон страницы под «Утром» */
+  --panel: #FFFFFF;
+  --fg: #171B29;
+  --muted: #646B80;
+  --line: #E3E6ED;
+
+  /* Фон «Утро»: небесный сверху, светлый снизу */
+  --bg-morning: linear-gradient(180deg, #E2EBFF 0, #F6F8FD 460px, #F6F8FD 100%);
+
+  /* Эмоции: c — цвет метки/точки, k — текст на светлом фоне метки */
+  --emo-joy: #FEDC54;      --emo-joy-ink: #6B5500;      /* Счастье */
+  --emo-ent: #FFA85C;      --emo-ent-ink: #7A3E05;      /* Энтузиазм */
+  --emo-sad: #2CB6FE;      --emo-sad-ink: #0B5A85;      /* Печаль */
+  --emo-fear: #AD87E3;     --emo-fear-ink: #4E2F82;     /* Страх */
+  --emo-anger: #F49191;    --emo-anger-ink: #8A2B2B;    /* Гнев */
+  --emo-disg: #7CC87C;     --emo-disg-ink: #2E6B2E;     /* Отвращение */
+  --emo-neu: #9AA8C7;      --emo-neu-ink: #3E4A66;      /* Нейтрально */
+
+  /* Радиусы и тени */
+  --r-pill: 999px;
+  --r-card: 20px;
+  --r-field: 14px;
+  --shadow-card: 0 4px 14px rgba(27, 36, 64, .04);
+
+  --f-ui: 'Onest', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-logo: 'BrandT', 'Montserrat Alternates', 'Onest', sans-serif;
+}
+
+/* Подкрашивание под эмоцию: тот же градиент, что у «Утра», только цвет эмоции.
+   --emo задаётся на контейнере экрана после подтверждения эмоции. */
+.tint {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--emo) 34%, #fff) 0,
+    color-mix(in srgb, var(--emo) 10%, var(--bg)) 460px,
+    color-mix(in srgb, var(--emo) 10%, var(--bg)) 100%);
+  transition: opacity .8s ease;
+}
+
+.logo { font-family: var(--f-logo); font-weight: 700; color: var(--accent); letter-spacing: -.02em; }
+
+/* Призрак: картинка на квадратном холсте, сам призрак занимает ~50% высоты,
+   низ призрака — на 89% высоты холста. Не перерисовывать, только эти файлы. */
+.ghost { position: relative; flex: none; }
+.ghost img { position: absolute; left: 50%; transform: translateX(-50%); width: 186%; bottom: -20.5%; max-width: none; pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tint { transition: none; }
+  /* вместо анимированного webp показывать ghost-*-poster.png */
+}

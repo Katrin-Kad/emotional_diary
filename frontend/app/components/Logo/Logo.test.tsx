@@ -1,0 +1,33 @@
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { Provider } from 'react-redux';
+import { MemoryRouter } from 'react-router';
+import { afterEach, expect, test } from 'vitest';
+import Auth from '../../pages/Auth/Auth';
+import { store } from '../../shared/store';
+import AppShell from '../AppShell/AppShell';
+
+afterEach(cleanup);
+
+test('shows the Cyrillic brand on sign-in and registration', async () => {
+  render(<Provider store={store}><Auth /></Provider>);
+
+  expect(screen.getByText('Аффекта', { exact: true })).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Ещё не знакомы?' }));
+
+  expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeTruthy();
+  expect(screen.getByText('Аффекта', { exact: true })).toBeTruthy();
+});
+
+test('shows the Cyrillic brand in the diary header and footer', () => {
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/diary']}>
+        <AppShell />
+      </MemoryRouter>
+    </Provider>,
+  );
+
+  expect(within(screen.getByRole('banner')).getByText('Аффекта', { exact: true })).toBeTruthy();
+  expect(within(screen.getByRole('contentinfo')).getByText('©2026 Аффекта')).toBeTruthy();
+});

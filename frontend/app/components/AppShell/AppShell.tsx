@@ -3,7 +3,8 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useAppDispatch } from '../../shared/store/hooks';
 import { setSession } from '../../shared/store/auth/authSlice';
 import { useLogoutMutation } from '../../shared/api/auth/authApi';
-import { applyTheme } from '../../shared/helpers/theme';
+import { resetTheme } from '../../shared/helpers/theme';
+import Logo from '../Logo/Logo';
 import { ym } from '../../shared/helpers/ym';
 import styles from './AppShell.module.css';
 
@@ -19,7 +20,7 @@ export default function AppShell() {
 
   const handleLogout = async () => {
     await logout().catch(() => {});
-    applyTheme('нейтральный');
+    resetTheme();
     dispatch(setSession(null));
     navigate('/login');
   };
@@ -28,7 +29,7 @@ export default function AppShell() {
     <div>
       <header className={styles.appHeader}>
         <div className={styles.appHeaderInner}>
-          <span className={styles.appLogo}>Affecta</span>
+          <Logo size="small" className={styles.appLogo} />
           <nav className={styles.navTabs}>
             <NavLink
               to="/diary"
@@ -57,7 +58,7 @@ export default function AppShell() {
 
       <footer className={styles.appFooter}>
         <div className={styles.footerLeft}>
-          <span>©2026 Affecta</span>
+          <span>©2026 Аффекта</span>
           <a href="#">О нас</a>
           <a href="#">Контакты</a>
         </div>
