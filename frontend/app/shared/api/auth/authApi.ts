@@ -48,5 +48,5 @@ export const {
   useRegisterMutation,
   useLoginMutation,
   useLogoutMutation,
-  useLazyCheckSessionQuery,
+  useCheckSessionQuery,
 } = authApi;

@@ -1,18 +1,21 @@
 import { useState, type FormEvent } from 'react';
+import { Link, useLocation, useMatch } from 'react-router';
 import { useLoginMutation, useRegisterMutation } from '../../shared/api/auth/authApi';
+import { nextPageSearch, readNextPage } from '../../shared/helpers/authRedirect';
 import { getApiErrorMessage } from '../../shared/helpers/errors';
 import Logo from '../../components/Logo/Logo';
 import styles from './Auth.module.css';
 
 const GENDERS = ['', 'Мужской', 'Женский', 'Другой'];
 
-type Tab = 'login' | 'register';
-
 export default function Auth() {
   const [login, { isLoading: loggingIn }] = useLoginMutation();
   const [register, { isLoading: registering }] = useRegisterMutation();
 
-  const [tab, setTab] = useState<Tab>('login');
+  const isSignup = useMatch('/signup') !== null;
+  const { search } = useLocation();
+  const next = readNextPage(search);
+  const nextSearch = next ? nextPageSearch(next) : '';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -26,12 +29,13 @@ export default function Auth() {
     setError('');
     try {
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      if (tab === 'login') {
+      if (!isSignup) {
         await login({ email, password, timezone }).unwrap();
       } else {
         await register({ email, password, name, gender, timezone }).unwrap();
       }
-      window.location.assign('/diary');
+      // Reload so the new session and A/B cookie are read before showing the diary.
+      window.location.replace(next ?? '/diary');
     } catch (err) {
       setError(getApiErrorMessage(err));
     }
@@ -43,11 +47,11 @@ export default function Auth() {
 
       <div className={styles.authCard}>
         <div className={styles.authCardTitle}>
-          {tab === 'login' ? 'Приятно снова встретиться!' : 'Давай знакомиться!'}
+          {!isSignup ? 'Приятно снова встретиться!' : 'Давай знакомиться!'}
         </div>
 
         <form onSubmit={submit} className={styles.formGroup}>
-          {tab === 'register' && (
+          {isSignup && (
             <div className={styles.formRow}>
               <div>
                 <label>Имя</label>
@@ -92,7 +96,7 @@ export default function Auth() {
 
           {error && <p className="error">{error}</p>}
 
-          {tab === 'login' && (
+          {!isSignup && (
             <div className={styles.authLinksRow}>
               <button type="button" className={styles.authLink} onClick={() => {}}>
                 Напомнить пароль?
@@ -101,18 +105,18 @@ export default function Auth() {
           )}
 
           <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
-            {loading ? 'Загрузка...' : tab === 'login' ? 'Войти' : 'Зарегистрироваться'}
+            {loading ? 'Загрузка...' : !isSignup ? 'Войти' : 'Зарегистрироваться'}
           </button>
 
           <div style={{ textAlign: 'center' }}>
-            {tab === 'login' ? (
-              <button type="button" className={styles.authLink} onClick={() => setTab('register')}>
+            {!isSignup ? (
+              <Link className={styles.authLink} to={{ pathname: '/signup', search: nextSearch }}>
                 Ещё не знакомы?
-              </button>
+              </Link>
             ) : (
-              <button type="button" className={styles.authLink} onClick={() => setTab('login')}>
+              <Link className={styles.authLink} to={{ pathname: '/login', search: nextSearch }}>
                 Уже есть аккаунт? Войти
-              </button>
+              </Link>
             )}
           </div>
         </form>
