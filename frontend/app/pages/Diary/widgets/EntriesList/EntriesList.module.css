@@ -19,7 +19,7 @@
 }
 
 .entryTagsLine {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 400;
   font-size: 0.83rem;
   color: rgba(0, 0, 0, 0.69);
@@ -34,7 +34,7 @@
   padding: 2px 12px;
   border-radius: 20px;
   border: 1.5px solid #d1d8f0;
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 300;
   font-size: 0.82rem;
   color: rgba(0, 0, 0, 0.69);
@@ -61,7 +61,7 @@
 .btnIconDelete img { width: 18px; height: 18px; }
 
 .entrySituation {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 400;
   font-size: 0.9rem;
   color: rgba(0, 0, 0, 0.69);
@@ -70,7 +70,7 @@
 }
 
 .sitLabel {
-  color: var(--accent);
+  color: var(--ui-accent);
   font-weight: 500;
   font-size: 0.83rem;
 }
@@ -88,13 +88,13 @@
   background: #fff;
   border-radius: 8px;
   cursor: pointer;
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-size: 0.85rem;
   transition: all 0.2s;
 }
-.pageBtn:hover { border-color: var(--accent); color: var(--accent); }
+.pageBtn:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
 .pageBtnActive {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
   color: #fff;
 }

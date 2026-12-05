@@ -1,0 +1,10 @@
+.small { font-size: 1.7rem; }
+.large { font-size: 3.8rem; }
+
+@media (max-width: 640px) {
+  .small { font-size: 1.4rem; }
+}
+
+@media (max-width: 480px) {
+  .large { font-size: 3rem; }
+}

@@ -17,10 +17,10 @@
 }
 
 .sectionTitle {
-  font-family: 'Inria Sans', Georgia, serif;
+  font-family: var(--f-ui);
   font-weight: 700;
   font-size: 1.4rem;
-  color: var(--accent);
+  color: var(--ui-accent);
   margin-bottom: 16px;
   text-align: center;
 }
@@ -42,16 +42,16 @@
   border: 1.5px solid #d1d8f0;
   background: #fff;
   cursor: pointer;
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 300;
   font-size: 0.85rem;
   transition: all 0.2s;
   color: rgba(0, 0, 0, 0.69);
 }
-.tagChip:hover { border-color: var(--accent); color: var(--accent); }
+.tagChip:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
 .tagChipSelected {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
   color: #fff;
 }
 .tagChipSelected:hover { opacity: 0.88; color: #fff; }
@@ -62,10 +62,10 @@
 }
 
 .entriesTitle {
-  font-family: 'Inria Sans', Georgia, serif;
+  font-family: var(--f-ui);
   font-weight: 700;
   font-size: 1.4rem;
-  color: var(--accent);
+  color: var(--ui-accent);
   margin-bottom: 4px;
 }
 
@@ -73,16 +73,16 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: var(--accent);
-  font-family: 'Jost', sans-serif;
+  color: var(--ui-accent);
+  font-family: var(--f-ui);
   font-weight: 500;
   font-size: 0.88rem;
 }
 .datePickerRow input[type="date"] {
   border: none;
   background: transparent;
-  color: var(--accent);
-  font-family: 'Jost', sans-serif;
+  color: var(--ui-accent);
+  font-family: var(--f-ui);
   font-weight: 500;
   font-size: 0.88rem;
   cursor: pointer;

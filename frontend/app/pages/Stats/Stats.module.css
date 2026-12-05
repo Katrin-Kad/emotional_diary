@@ -42,7 +42,7 @@
 }
 
 .insightText {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-size: 0.95rem;
   line-height: 1.6;
   color: rgba(0, 0, 0, 0.69);
@@ -66,7 +66,7 @@
 }
 
 .num {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 500;
   font-size: 2.8rem;
   color: #000;
@@ -75,7 +75,7 @@
 }
 
 .lbl {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 400;
   font-size: 0.82rem;
   color: rgba(0, 0, 0, 0.45);
@@ -99,15 +99,15 @@
   border: 1.5px solid #d1d8f0;
   background: #fff;
   cursor: pointer;
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-size: 0.82rem;
   color: rgba(0, 0, 0, 0.55);
   transition: all 0.2s;
 }
-.filterChip:hover { border-color: var(--accent); color: var(--accent); }
+.filterChip:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
 .filterChipActive {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
   color: #fff;
 }
 .filterChipActive:hover { opacity: 0.88; color: #fff; }
@@ -130,10 +130,10 @@
 }
 
 .sectionCardTitle {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 500;
   font-size: 1rem;
-  color: var(--accent);
+  color: var(--ui-accent);
   margin-bottom: 16px;
 }
 
@@ -146,7 +146,7 @@
 
 .statLabel {
   min-width: 90px;
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 400;
   font-size: 0.85rem;
   color: rgba(0, 0, 0, 0.69);
@@ -169,7 +169,7 @@
 .statCount {
   min-width: 20px;
   text-align: right;
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 400;
   font-size: 0.82rem;
   color: rgba(0, 0, 0, 0.45);
@@ -203,7 +203,7 @@
   transition: all 0.2s;
   line-height: 1;
 }
-.pageBtn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+.pageBtn:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-accent); }
 .pageBtn:disabled { opacity: 0.3; cursor: not-allowed; }
 
 .trendList {
@@ -221,7 +221,7 @@
 .trendItem:last-child { border-bottom: none; }
 
 .trendDate {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 400;
   color: rgba(0, 0, 0, 0.45);
   font-size: 0.88rem;
@@ -234,7 +234,7 @@
 }
 
 .trendEmotionText {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-weight: 500;
   font-size: 0.88rem;
 }

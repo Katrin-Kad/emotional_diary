@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { useLoginMutation, useRegisterMutation } from '../../shared/api/auth/authApi';
 import { getApiErrorMessage } from '../../shared/helpers/errors';
+import Logo from '../../components/Logo/Logo';
 import styles from './Auth.module.css';
 
 const GENDERS = ['', 'Мужской', 'Женский', 'Другой'];
@@ -38,7 +39,7 @@ export default function Auth() {
 
   return (
     <div className={styles.authPage}>
-      <div className={styles.authLogo}>Affecta</div>
+      <Logo size="large" className={styles.authLogo} />
 
       <div className={styles.authCard}>
         <div className={styles.authCardTitle}>

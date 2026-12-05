@@ -5,16 +5,10 @@
   align-items: center;
   justify-content: center;
   padding: 24px 16px;
-  background: #E8ECFF;
 }
 
 .authLogo {
-  font-family: 'Koh Santepheap', Georgia, serif;
-  font-weight: 400;
-  font-size: 3.8rem;
-  color: var(--accent);
   margin-bottom: 24px;
-  letter-spacing: 0;
 }
 
 .authCard {
@@ -27,10 +21,10 @@
 }
 
 .authCardTitle {
-  font-family: 'Inria Sans', Georgia, serif;
+  font-family: var(--f-ui);
   font-weight: 700;
   font-size: 1.25rem;
-  color: var(--accent);
+  color: var(--ui-accent);
   text-align: center;
   margin-bottom: 24px;
 }
@@ -43,7 +37,6 @@
 
 @media (max-width: 480px) {
   .authCard { padding: 24px 20px; }
-  .authLogo { font-size: 3rem; }
   .formRow { flex-direction: column; gap: 16px; }
 }
 
@@ -54,9 +47,9 @@
 }
 
 .authLink {
-  font-family: 'Jost', sans-serif;
+  font-family: var(--f-ui);
   font-size: 0.85rem;
-  color: var(--accent);
+  color: var(--ui-accent);
   cursor: pointer;
   background: none;
   border: none;

@@ -64,7 +64,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
   const timezone = useAppSelector((state) => state.auth.timezone);
   const primaryTag = entry.tags?.[0] || null;
   const EmotionIcon = EMOTION_ICONS[entry.emotion] || IconMoodConfuzed;
-  const emotionColor = EMOTION_COLORS[entry.emotion] || '#4E87F2';
+  const emotionColor = EMOTION_COLORS[entry.emotion] ?? 'var(--accent)';
 
   const { data: stratData, isLoading } = useGetStrategiesQuery({ emotion: entry.emotion, tag: primaryTag });
   const sphere = stratData?.sphere ?? null;
@@ -104,7 +104,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
 
         <div className={styles.card}>
           <div className={styles.mascotRow}>
-            <div className={styles.emotionCircle} style={{ background: emotionColor + '33' }}>
+            <div className={styles.emotionCircle} style={{ background: `color-mix(in srgb, ${emotionColor} 20%, transparent)` }}>
               <EmotionIcon size={28} color={emotionColor} />
             </div>
             <div className={`${styles.mascotText} ym-hide-content`}>
