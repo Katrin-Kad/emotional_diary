@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import Mascot, { type EmotionTrigger } from '../../../../components/Mascot/Mascot';
+import Ghost from '../../../../components/Ghost/Ghost';
 import { useGetInsightQuery } from '../../../../shared/api/stats/statsApi';
+import type { Emotion } from '../../../../shared/helpers/emotions';
 import { isEmotionalUI } from '../../../../shared/helpers/variant';
 import styles from '../../Stats.module.css';
 
@@ -21,7 +22,7 @@ const TAG_ACC: Record<string, string> = {
 
 export default function InsightBanner() {
   const { data: insight, isFetching } = useGetInsightQuery(undefined, { refetchOnMountOrArgChange: true });
-  const [emotionTrigger, setEmotionTrigger] = useState<EmotionTrigger | null>(null);
+  const [emotionTrigger, setEmotionTrigger] = useState<{ emotion: Emotion; id: number } | null>(null);
 
   useEffect(() => {
     if (insight?.emotion && isEmotionalUI) {
@@ -55,7 +56,12 @@ export default function InsightBanner() {
   return (
     <div className={styles.insightRow}>
       <div className={styles.insightMascot}>
-        <Mascot emotionTrigger={emotionTrigger} />
+        <Ghost
+          size={134}
+          state={emotionTrigger ? 'react' : 'idle'}
+          emotion={emotionTrigger?.emotion}
+          reactionId={emotionTrigger?.id}
+        />
       </div>
       <div className={styles.insightBubble}>
         <p className={`${styles.insightText} ym-hide-content`}>{renderInsight()}</p>

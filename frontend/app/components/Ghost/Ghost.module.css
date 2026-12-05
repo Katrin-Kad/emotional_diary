@@ -1,0 +1,50 @@
+.ghost {
+  position: relative;
+  flex: none;
+  width: var(--ghost-size);
+  height: calc(var(--ghost-size) * 0.93);
+}
+
+.picture {
+  position: absolute;
+  width: 186%;
+  left: 50%;
+  bottom: calc(var(--ghost-size) * -0.205);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+  transform-origin: 50% 89%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .think img { animation: think 0.9s ease-in-out infinite; }
+  .breath img { animation: breath 10s ease-in-out 3; }
+  .exhale img { animation: exhale 1.6s ease-out; }
+  .shake img { animation: shake 0.9s ease-in-out; }
+}
+
+@keyframes think {
+  50% { transform: translateY(-5%); }
+}
+
+@keyframes breath {
+  0%, 100% { transform: scale(1); }
+  40% { transform: scale(1.14); }
+}
+
+@keyframes exhale {
+  25% { transform: scale(1.08, 0.94); }
+  60% { transform: scale(0.97, 1.03); }
+}
+
+@keyframes shake {
+  20% { transform: rotate(-7deg); }
+  40% { transform: rotate(6deg); }
+  60% { transform: rotate(-4deg); }
+  80% { transform: rotate(2deg); }
+}
