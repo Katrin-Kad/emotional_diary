@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteConfigEntry } from '@react-router/dev/routes';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
@@ -10,7 +10,7 @@ import { store } from './shared/store';
 import { setSession } from './shared/store/auth/authSlice';
 
 const modules = import.meta.glob<{ default: React.ComponentType }>(
-  ['./routes/*.tsx', './pages/{Auth,Diary,Stats}/*.tsx', './components/AppShell/AppShell.tsx'],
+  ['./routes/*.tsx', './pages/{Auth,Diary,Profile,Stats}/*.tsx', './components/AppShell/AppShell.tsx'],
   { eager: true },
 );
 
@@ -82,4 +82,55 @@ test('records one hit per pathname and omits the query string', async () => {
       [YM_ID, 'hit', '/articles'],
     ]);
   });
+});
+
+
+test('opens the guest menu, closes it with Escape, and closes it after navigation', async () => {
+  const user = userEvent.setup();
+  await openPage('/');
+  const menu = await screen.findByRole('button', { name: 'Открыть меню' });
+  expect(menu.getAttribute('aria-expanded')).toBe('false');
+
+  await user.click(menu);
+  expect(menu.getAttribute('aria-expanded')).toBe('true');
+  await user.tab();
+  expect(document.activeElement).toBe(within(screen.getByRole('navigation', { name: 'Основная навигация' })).getByRole('link', { name: 'Статьи' }));
+
+  await user.keyboard('{Escape}');
+  expect(menu.getAttribute('aria-expanded')).toBe('false');
+  expect(document.activeElement).toBe(menu);
+
+  await user.click(menu);
+  await user.click(within(screen.getByRole('navigation', { name: 'Основная навигация' })).getByRole('link', { name: 'Статьи' }));
+  expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeTruthy();
+  expect(menu.getAttribute('aria-expanded')).toBe('false');
+});
+
+test('keeps the signed-in tabs on public pages and marks the active section', async () => {
+  store.dispatch(setSession({ timezone: 'Europe/Moscow' }));
+  await openPage('/articles/test-article');
+
+  const tabBar = await screen.findByRole('navigation', { name: 'Вкладки' });
+  expect(within(tabBar).getAllByRole('link').map((link) => link.textContent)).toEqual([
+    'Дневник', 'Аналитика', 'Статьи', 'Профиль',
+  ]);
+  expect(within(tabBar).getByRole('link', { name: 'Статьи' }).getAttribute('aria-current')).toBe('page');
+
+  await userEvent.click(within(tabBar).getByRole('link', { name: 'Профиль' }));
+  expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Выйти' })).toBeTruthy();
+  expect(within(tabBar).getByRole('link', { name: 'Профиль' }).getAttribute('aria-current')).toBe('page');
+});
+
+test('opens the footer links for project and contact information', async () => {
+  await openPage('/');
+  const footer = await screen.findByRole('contentinfo');
+
+  expect(within(footer).getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual([
+    '/', '/about', '/psy', '/privacy', '/terms', '/contacts',
+  ]);
+  await userEvent.click(within(footer).getByRole('link', { name: 'О проекте' }));
+  expect(await screen.findByRole('heading', { name: 'О проекте' })).toBeTruthy();
+  await userEvent.click(within(footer).getByRole('link', { name: 'Контакты' }));
+  expect(await screen.findByRole('heading', { name: 'Контакты' })).toBeTruthy();
 });
