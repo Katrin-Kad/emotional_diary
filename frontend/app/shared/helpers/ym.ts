@@ -2,11 +2,41 @@ import type { Emotion } from './emotions';
 import { VARIANT } from './variant';
 
 export const YM_ID = 109271946;
+const SCRIPT_ID = 'affecta-metrica';
 
 declare global {
   interface Window {
     ym?: (id: number, action: string, ...args: unknown[]) => void;
   }
+}
+
+export function initMetrica(): void {
+  if (document.getElementById(SCRIPT_ID)) return;
+
+  const queue: unknown[][] = [];
+  window.ym ??= Object.assign((...args: unknown[]) => { queue.push(args); }, { a: queue, l: Date.now() });
+
+  window.ym(YM_ID, 'init', {
+    defer: true,
+    ssr: true,
+    webvisor: false,
+    clickmap: true,
+    referrer: document.referrer.split(/[?#]/, 1)[0],
+    url: window.location.origin + window.location.pathname,
+    accurateTrackBounce: true,
+    trackLinks: true,
+  });
+
+  const abCookie = document.cookie.split('; ').find((cookie) => cookie.startsWith('ab='));
+  const abVariant = abCookie?.split('=')[1] || 'unknown';
+  window.ym(YM_ID, 'userParams', { ab_variant: abVariant });
+  window.ym(YM_ID, 'params', { ab_variant: abVariant });
+
+  const script = document.createElement('script');
+  script.id = SCRIPT_ID;
+  script.src = `https://mc.yandex.ru/metrika/tag.js?id=${YM_ID}`;
+  script.async = true;
+  document.head.append(script);
 }
 
 type GoalParams = {

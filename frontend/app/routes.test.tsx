@@ -1,0 +1,85 @@
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { RouteConfigEntry } from '@react-router/dev/routes';
+import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import Root from './root';
+import routeConfig from './routes';
+import { YM_ID } from './shared/helpers/ym';
+import { store } from './shared/store';
+import { setSession } from './shared/store/auth/authSlice';
+
+const modules = import.meta.glob<{ default: React.ComponentType }>(
+  ['./routes/*.tsx', './pages/{Auth,Diary,Stats}/*.tsx', './components/AppShell/AppShell.tsx'],
+  { eager: true },
+);
+
+function toRoute(entry: RouteConfigEntry): RouteObject {
+  const Component = modules[`./${entry.file}`].default;
+  if (entry.index) return { index: true, Component };
+  return { path: entry.path, Component, children: entry.children?.map(toRoute) };
+}
+
+async function openPage(path: string) {
+  const router = createMemoryRouter([{ Component: Root, children: (await routeConfig).map(toRoute) }], {
+    initialEntries: [path],
+  });
+  render(<RouterProvider router={router} />);
+  return router;
+}
+
+beforeEach(() => {
+  store.dispatch(setSession(null));
+  vi.stubGlobal('ym', vi.fn());
+});
+
+afterEach(() => {
+  cleanup();
+  document.getElementById('affecta-metrica')?.remove();
+  vi.unstubAllGlobals();
+});
+
+test('sends a guest from the diary to sign-in and keeps the destination when switching forms', async () => {
+  const router = await openPage('/diary');
+
+  const signupLink = await screen.findByRole('link', { name: 'Ещё не знакомы?' });
+  expect(router.state.location).toMatchObject({ pathname: '/login', search: '?next=/diary' });
+
+  await userEvent.click(signupLink);
+  expect(await screen.findByRole('button', { name: 'Зарегистрироваться' })).toBeTruthy();
+  expect(router.state.location).toMatchObject({ pathname: '/signup', search: '?next=/diary' });
+
+  await userEvent.click(screen.getByRole('link', { name: 'Уже есть аккаунт? Войти' }));
+  expect(await screen.findByRole('button', { name: 'Войти' })).toBeTruthy();
+  expect(router.state.location).toMatchObject({ pathname: '/login', search: '?next=/diary' });
+});
+
+test('keeps the home page public and shows a Russian 404 for an unknown address', async () => {
+  await openPage('/nesushchestvuyushchaya');
+
+  expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy();
+  expect(screen.getByText('Ошибка 404')).toBeTruthy();
+  await userEvent.click(screen.getByRole('link', { name: 'На главную' }));
+  expect(await screen.findByRole('heading', { name: 'Дневник эмоций' })).toBeTruthy();
+});
+
+test('records one hit per pathname and omits the query string', async () => {
+  const router = await openPage('/articles?source=test');
+
+  expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeTruthy();
+  await router.navigate('/articles?source=other');
+  await router.navigate('/articles/test-article');
+  expect(await screen.findByRole('heading', { name: 'Статья' })).toBeTruthy();
+  await router.navigate(-1);
+  expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeTruthy();
+
+  const analytics = vi.mocked(window.ym!);
+  expect(analytics).toHaveBeenCalledWith(YM_ID, 'init', expect.objectContaining({ defer: true, webvisor: false }));
+  await waitFor(() => {
+    expect(analytics.mock.calls.filter((call) => call[1] === 'hit')).toEqual([
+      [YM_ID, 'hit', '/articles'],
+      [YM_ID, 'hit', '/articles/test-article'],
+      [YM_ID, 'hit', '/articles'],
+    ]);
+  });
+});

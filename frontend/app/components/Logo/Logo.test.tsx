@@ -1,7 +1,7 @@
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, expect, test } from 'vitest';
 import Auth from '../../pages/Auth/Auth';
 import { store } from '../../shared/store';
@@ -10,10 +10,19 @@ import AppShell from '../AppShell/AppShell';
 afterEach(cleanup);
 
 test('shows the Cyrillic brand on sign-in and registration', async () => {
-  render(<Provider store={store}><Auth /></Provider>);
+  render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={['/login']}>
+        <Routes>
+          <Route path="/login" element={<Auth />} />
+          <Route path="/signup" element={<Auth />} />
+        </Routes>
+      </MemoryRouter>
+    </Provider>,
+  );
 
   expect(screen.getByText('Аффекта', { exact: true })).toBeTruthy();
-  await userEvent.click(screen.getByRole('button', { name: 'Ещё не знакомы?' }));
+  await userEvent.click(screen.getByRole('link', { name: 'Ещё не знакомы?' }));
 
   expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeTruthy();
   expect(screen.getByText('Аффекта', { exact: true })).toBeTruthy();

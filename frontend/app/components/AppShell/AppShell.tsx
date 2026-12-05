@@ -1,5 +1,4 @@
-import { useEffect } from 'react';
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { NavLink, Outlet, useNavigate } from 'react-router';
 import { useAppDispatch } from '../../shared/store/hooks';
 import { setSession } from '../../shared/store/auth/authSlice';
 import { useLogoutMutation } from '../../shared/api/auth/authApi';
@@ -11,18 +10,13 @@ import styles from './AppShell.module.css';
 export default function AppShell() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
   const [logout] = useLogoutMutation();
-
-  useEffect(() => {
-    ym('hit', location.pathname);
-  }, [location.pathname]);
 
   const handleLogout = async () => {
     await logout().catch(() => {});
     resetTheme();
+    await navigate('/login', { replace: true });
     dispatch(setSession(null));
-    navigate('/login');
   };
 
   return (
