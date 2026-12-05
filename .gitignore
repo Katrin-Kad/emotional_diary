@@ -38,8 +38,6 @@ htmlcov/
 /docs/
 
 # Local verification tools
-/frontend/eslint.config.mjs
-/node-api/eslint.config.mjs
 /node-api/eslint-suppressions.json
 /scripts/
 /tools/
