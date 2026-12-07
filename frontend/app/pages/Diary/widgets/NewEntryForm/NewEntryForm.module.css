@@ -1,94 +1,78 @@
-.diaryTop {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  margin-bottom: 36px;
-}
+.card { padding: clamp(18px, 2.2vw, 24px); }
 
-.mascotCol {
+.form {
   display: grid;
-  place-items: center;
-  width: 230px;
-  flex-shrink: 0;
+  gap: 16px;
 }
 
-.entryCol {
-  flex: 1;
-  min-width: 0;
-}
-
-.sectionTitle {
-  font-family: var(--f-ui);
-  font-weight: 700;
-  font-size: 1.4rem;
-  color: var(--ui-accent);
-  margin-bottom: 16px;
-  text-align: center;
-}
-
-.tagsRow {
+.header,
+.footer {
   display: flex;
-  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.header h2 {
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.2;
+}
+
+.header time,
+.footer span {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.entryField label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.entryField textarea {
+  min-height: 120px;
+  resize: vertical;
+}
+
+.tagField {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.tagField legend {
+  margin-bottom: 8px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  margin: 12px 0 16px;
-  justify-content: center;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.tagsRow::-webkit-scrollbar { display: none; }
-
-.submit { display: flex; margin-inline: auto; }
-
-.entriesHeader {
-  text-align: center;
-  margin-bottom: 20px;
 }
 
-.entriesTitle {
-  font-family: var(--f-ui);
-  font-weight: 700;
-  font-size: 1.4rem;
-  color: var(--ui-accent);
-  margin-bottom: 4px;
+.tags button {
+  padding: 7px 14px;
+  font-size: 14px;
+  text-transform: capitalize;
 }
 
-.datePickerRow {
+.footer span {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  color: var(--ui-accent);
-  font-family: var(--f-ui);
-  font-weight: 500;
-  font-size: 0.88rem;
-}
-.datePickerRow input[type="date"] {
-  border: none;
-  background: transparent;
-  color: var(--ui-accent);
-  font-family: var(--f-ui);
-  font-weight: 500;
-  font-size: 0.88rem;
-  cursor: pointer;
-  outline: none;
-  padding: 2px;
-}
-.datePickerRow input[type="date"]:focus {
-  background: #f0f4ff;
-  border-radius: 6px;
+  gap: 6px;
 }
 
-.entryCard {
-  overflow: hidden;
-  margin-bottom: 16px;
-}
+.footer span svg { flex: none; }
 
-.entryCardInner {
-  padding: 20px 24px;
-}
-
-@media (max-width: 640px) {
-  .diaryTop { flex-direction: column; align-items: center; margin-bottom: 20px; }
-  .mascotCol { margin-block: 4px 12px; }
-  .tagsRow { flex-wrap: wrap; justify-content: flex-start; }
-  .entryCardInner { padding: 16px; }
+@media (max-width: 520px) {
+  .footer { align-items: stretch; flex-direction: column; }
+  .footer button { width: 100%; }
 }

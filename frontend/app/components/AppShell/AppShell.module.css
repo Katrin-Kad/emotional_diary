@@ -106,6 +106,8 @@
   padding: 20px 24px 0;
 }
 
+.diaryContent { width: min(100%, 1200px); }
+
 .footer {
   margin-top: 40px;
   border-top: 1px solid var(--line);
@@ -174,6 +176,7 @@
   .navTabs a[aria-current="page"] { color: var(--accent-deep); background: var(--accent-soft); }
   .headerRight { flex-wrap: wrap; justify-content: flex-start; }
   .memberContent { padding: 14px 12px 0; }
+  .diaryContent { padding-inline: 16px; }
 
   .tabBar {
     position: fixed;

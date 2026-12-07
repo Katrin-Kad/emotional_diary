@@ -19,6 +19,10 @@ export interface TrendPoint {
   emotions: Emotion[];
 }
 
+export interface DiaryDay extends TrendPoint {
+  today: boolean;
+}
+
 export interface GetEmotionStatsArgs {
   date?: string;
   tag?: string | null;
@@ -59,6 +63,10 @@ export const statsApi = baseApi.injectEndpoints({
         params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
       }),
     }),
+    getDiaryWeek: builder.query<DiaryDay[], string>({
+      query: (end) => ({ url: '/stats/week', params: { end } }),
+      providesTags: [{ type: 'Entries', id: 'LIST' }],
+    }),
   }),
 });
 
@@ -68,4 +76,5 @@ export const {
   useGetEmotionStatsQuery,
   useGetTagStatsQuery,
   useGetTrendsQuery,
+  useGetDiaryWeekQuery,
 } = statsApi;

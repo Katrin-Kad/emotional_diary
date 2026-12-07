@@ -4,9 +4,10 @@ import type { Emotion } from '../../helpers/emotions';
 export interface Entry {
   id: number;
   text: string;
-  emotion: Emotion;
+  emotion: Emotion | null;
   score: number | null;
-  recommendation: string;
+  confirm: EntryConfirmation | null;
+  recommendation: string | null;
   tags: string[];
   createdAt: string;
 }
@@ -21,26 +22,34 @@ export interface GetEntriesArgs {
   page?: number;
   limit?: number;
   date?: string;
+  withEmotion?: boolean;
 }
 
 export interface CreateEntryRequest {
   text: string;
-  tags: string[];
+  tag: string | null;
 }
 
 export interface CreateEntryResult {
-  entryId: number;
-  emotion: Emotion;
-  score: number;
-  recommendation: string;
+  id: number;
+  guess: Emotion | null;
+  confidence: number | null;
+  top3: { emotion: Emotion; score: number }[];
+  alarm: boolean;
+  needsChoice: boolean;
 }
+
+export type EntryConfirmation = 'yes' | 'own' | 'later';
+
+type ConfirmEntryRequest = { id: number; confirm: EntryConfirmation; emotion?: Emotion };
+type ConfirmEntryResult = { empathy: string | null; placeholder: string | null };
 
 export const entriesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getEntries: builder.query<EntriesPage, GetEntriesArgs>({
-      query: ({ page = 1, limit = 10, date }) => ({
+      query: ({ page = 1, limit = 10, date, withEmotion }) => ({
         url: '/entries',
-        params: { page, limit, ...(date ? { date } : {}) },
+        params: { page, limit, ...(date ? { date } : {}), ...(withEmotion ? { withEmotion } : {}) },
       }),
       providesTags: (result) =>
         result
@@ -52,7 +61,12 @@ export const entriesApi = baseApi.injectEndpoints({
     }),
     createEntry: builder.mutation<CreateEntryResult, CreateEntryRequest>({
       query: (body) => ({ url: '/entries', method: 'POST', body }),
-      invalidatesTags: [{ type: 'Entries', id: 'LIST' }],
+    }),
+    confirmEntry: builder.mutation<ConfirmEntryResult, ConfirmEntryRequest>({
+      query: ({ id, ...body }) => ({ url: `/entries/${id}/confirm`, method: 'PATCH', body }),
+      invalidatesTags: (_result, error, { id }) => error ? [] : [
+        { type: 'Entries', id: 'LIST' }, { type: 'Entries', id },
+      ],
     }),
     deleteEntry: builder.mutation<{ message: string }, number>({
       query: (id) => ({ url: `/entries/${id}`, method: 'DELETE' }),
@@ -61,4 +75,4 @@ export const entriesApi = baseApi.injectEndpoints({
   }),
 });
 
-export const { useGetEntriesQuery, useCreateEntryMutation, useDeleteEntryMutation } = entriesApi;
+export const { useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useDeleteEntryMutation } = entriesApi;
