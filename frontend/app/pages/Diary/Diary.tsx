@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { preloadGhostReactions } from '../../components/Ghost/ghostAssets';
 import NewEntryForm from './widgets/NewEntryForm/NewEntryForm';
 import EntriesList from './widgets/EntriesList/EntriesList';
 import EntryDetail from './widgets/EntryDetail/EntryDetail';
@@ -10,6 +11,8 @@ export default function Diary() {
   const timezone = useAppSelector((state) => state.auth.timezone);
   const [date, setDate] = useState(() => localDate(timezone));
   const [selectedEntry, setSelectedEntry] = useState<Entry | null>(null);
+
+  useEffect(preloadGhostReactions, []);
 
   if (selectedEntry) {
     return <EntryDetail entry={selectedEntry} onBack={() => setSelectedEntry(null)} />;

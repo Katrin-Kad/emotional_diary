@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import Mascot, { type EmotionTrigger } from '../../../../components/Mascot/Mascot';
+import Ghost from '../../../../components/Ghost/Ghost';
 import { useGetTagsQuery } from '../../../../shared/api/tags/tagsApi';
 import { useCreateEntryMutation } from '../../../../shared/api/entries/entriesApi';
 import { useLazyGetUiReactionQuery } from '../../../../shared/api/uiReaction/uiReactionApi';
@@ -32,7 +32,7 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [result, setResult] = useState<SubmitResult | null>(null);
   const [error, setError] = useState('');
-  const [emotionTrigger, setEmotionTrigger] = useState<EmotionTrigger | null>(null);
+  const [emotionTrigger, setEmotionTrigger] = useState<{ emotion: Emotion; id: number } | null>(null);
   const [placeholder, setPlaceholder] = useState(DEFAULT_PLACEHOLDER);
 
   useEffect(() => {
@@ -54,6 +54,7 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
     if (!text.trim()) return;
     setError('');
     setResult(null);
+    setEmotionTrigger(null);
     try {
       const data = await createEntry({ text: text.trim(), tags: selectedTags }).unwrap();
       setResult({ emotion: data.emotion, recommendation: data.recommendation });
@@ -80,7 +81,12 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
   return (
     <div className={styles.diaryTop}>
       <div className={styles.mascotCol}>
-        <Mascot emotionTrigger={emotionTrigger} />
+        <Ghost
+          size={156}
+          state={isLoading && isEmotionalUI ? 'think' : emotionTrigger ? 'react' : 'idle'}
+          emotion={emotionTrigger?.emotion}
+          reactionId={emotionTrigger?.id}
+        />
       </div>
 
       <div className={styles.entryCol}>

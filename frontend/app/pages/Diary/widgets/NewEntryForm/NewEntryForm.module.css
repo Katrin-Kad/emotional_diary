@@ -6,9 +6,10 @@
 }
 
 .mascotCol {
-  width: 280px;
+  display: grid;
+  place-items: center;
+  width: 230px;
   flex-shrink: 0;
-  margin-left: -50px;
 }
 
 .entryCol {
@@ -87,7 +88,7 @@
 
 @media (max-width: 640px) {
   .diaryTop { flex-direction: column; align-items: center; margin-bottom: 20px; }
-  .mascotCol { width: 280px; margin-left: 0; }
+  .mascotCol { margin-block: 4px 12px; }
   .tagsRow { flex-wrap: wrap; justify-content: flex-start; }
   .entryCardInner { padding: 16px; }
 }
