@@ -38,7 +38,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
 
   t.mock.method(db, 'query', async (sql) => {
     if (sql.startsWith('INSERT INTO users')) return { rows: [user] };
-    if (sql.startsWith('INSERT INTO entries')) return { rows: [{ id: 1 }] };
+    if (sql.startsWith('WITH selected_tag AS')) return { rows: [{ id: 1 }] };
     if (sql.startsWith('SELECT id FROM users') ||
         sql.startsWith('SELECT * FROM users') ||
         sql.startsWith('UPDATE users')) return { rows: [] };
@@ -46,8 +46,8 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('both diary routes limit text to 5000 Unicode characters', async () => {
-    for (const route of ['/entries', '/analyze-emotion']) {
-      await diary(route).send({ text: '🌿'.repeat(5000) }).expect(200);
+    for (const [route, status] of [['/entries', 201], ['/analyze-emotion', 200]]) {
+      await diary(route).send({ text: '🌿'.repeat(5000) }).expect(status);
       await diary(route).send({ text: 'я'.repeat(5001) }).expect(400, {
         error: 'Запись должна содержать не больше 5000 символов.',
       });

@@ -22,6 +22,9 @@ test('API errors exclude diary text from logs and responses', async (t) => {
   const app = require('../src/app');
   const db = require('../src/db');
   t.after(() => db.end());
+  const failingInsert = t.mock.method(db, 'query', async () => {
+    throw new Error(sample);
+  });
 
   for (const [route, status, error] of [
     ['/entries', 500, 'Server error'],
@@ -44,6 +47,7 @@ test('API errors exclude diary text from logs and responses', async (t) => {
     { text: sample },
     { text: sample },
   ]);
+  assert.equal(failingInsert.mock.callCount(), 1);
   assert.deepEqual(errorLog.mock.calls.map(({ arguments: args }) => args), [
     ['Failed to create diary entry'],
     ['Failed to analyze diary entry'],

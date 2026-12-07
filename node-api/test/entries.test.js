@@ -1,0 +1,198 @@
+const assert = require('node:assert/strict');
+const { randomUUID } = require('node:crypto');
+const { once } = require('node:events');
+const { copyFile, mkdtemp, rm } = require('node:fs/promises');
+const { createServer } = require('node:http');
+const { tmpdir } = require('node:os');
+const { join } = require('node:path');
+const { test } = require('node:test');
+const jwt = require('jsonwebtoken');
+const neo4j = require('neo4j-driver');
+const { Client } = require('pg');
+const request = require('supertest');
+const { runMigrations } = require('../src/db/migrate');
+
+const connectionString = process.env.TEST_DATABASE_URL;
+
+test('Swagger publishes the two-step diary API', async () => {
+  const { paths, components } = require('../src/swagger');
+  assert.ok(paths['/entries'].post.requestBody.content['application/json'].schema.properties.tag);
+  assert.ok(paths['/entries'].post.responses[201]);
+  assert.ok(paths['/entries/{id}/confirm'].patch.responses[404]);
+  assert.deepEqual(components.schemas.PendingEntry.required, ['id', 'guess', 'confidence', 'top3', 'alarm', 'needsChoice']);
+  assert.deepEqual(components.schemas.EntryReaction.required, ['empathy', 'placeholder']);
+});
+
+test('diary entries are completed in two steps', { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' }, async (t) => {
+  const schema = `t12_${randomUUID().replaceAll('-', '')}`;
+  const client = new Client({ connectionString });
+  await client.connect();
+  await client.query(`CREATE SCHEMA ${schema}`);
+  t.after(async () => {
+    try {
+      await client.query(`DROP SCHEMA ${schema} CASCADE`);
+    } finally {
+      await client.end();
+    }
+  });
+  await client.query(`SET search_path TO ${schema}`);
+
+  const directory = await mkdtemp(join(tmpdir(), 'affecta-entries-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  for (const name of ['001_baseline.sql', '002_user_timezone.sql']) {
+    await copyFile(join(__dirname, '../migrations', name), join(directory, name));
+  }
+  await runMigrations(client, { directory });
+  const { rows: [owner, other] } = await client.query(
+    `INSERT INTO users (email, password_hash) VALUES
+        ('owner@example.test', 'synthetic-hash'), ('other@example.test', 'synthetic-hash')
+     RETURNING id`
+  );
+  const { rows: [legacy] } = await client.query(
+    `INSERT INTO entries (user_id, text, emotion, emotion_score, recommendation, created_at)
+     VALUES ($1, 'synthetic legacy entry', 'грусть', 0.9, 'synthetic recommendation', '2020-06-05T12:00:00Z')
+     RETURNING id`,
+    [owner.id]
+  );
+  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation']);
+
+  const scores = {
+    грусть: 0.35, страх: 0.3, гнев: 0.15, нейтральный: 0.1, счастье: 0.05, энтузиазм: 0.04, отвращение: 0.01,
+  };
+  const top3 = ['грусть', 'страх', 'гнев'].map((emotion) => ({ emotion, score: scores[emotion] }));
+  let score = 0.6;
+  const upstream = createServer((req, res) => {
+    req.resume();
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ emotion: 'грусть', score, scores, top3, model: 'test-model' }));
+  });
+  upstream.listen(0, '127.0.0.1');
+  await once(upstream, 'listening');
+  const stopNlp = () => new Promise((resolve) => {
+    upstream.close(resolve);
+    upstream.closeAllConnections();
+  });
+  t.after(() => upstream.listening && stopNlp());
+
+  const appConnection = new URL(connectionString);
+  appConnection.searchParams.set('options', `-c search_path=${schema}`);
+  process.env.DATABASE_URL = appConnection.toString();
+  process.env.JWT_SECRET = 'two-step-diary-test';
+  process.env.NO_PROXY = '127.0.0.1';
+  process.env.NLP_SERVICE_URL = `http://127.0.0.1:${upstream.address().port}`;
+  const queryGraph = t.mock.fn(async () => ({ records: [] }));
+  t.mock.method(neo4j, 'driver', () => ({
+    session: () => ({ run: queryGraph, close: async () => {} }),
+  }));
+  t.after(() => require('../src/db').end());
+  const api = request(require('../src/app'));
+  const tokenFor = (id) => jwt.sign({ id }, process.env.JWT_SECRET);
+  const authenticated = (method, path, id = owner.id) => api[method](path).set('Cookie', `token=${tokenFor(id)}`);
+  const create = (body) => authenticated('post', '/entries').send({ text: 'synthetic entry', ...body });
+  const confirm = (id, body, userId) => authenticated('patch', `/entries/${id}/confirm`, userId).send(body);
+
+  await t.test('legacy entries retain their final emotion, score and recommendation', async () => {
+    const { body } = await authenticated('get', '/entries?date=2020-06-05').expect(200);
+    assert.equal(body.pagination.total, 1);
+    assert.deepEqual(body.data[0], {
+      id: legacy.id, text: 'synthetic legacy entry', emotion: 'грусть', score: 0.9, confirm: null,
+      recommendation: 'synthetic recommendation', tags: [], createdAt: '2020-06-05T12:00:00.000Z',
+    });
+    const row = await client.query('SELECT status, emotion_final, confirm FROM entries WHERE id = $1', [legacy.id]);
+    assert.deepEqual(row.rows[0], { status: 'done', emotion_final: 'грусть', confirm: null });
+  });
+
+  await t.test('pending stays out of the diary and analytics until the owner confirms a final emotion', async () => {
+    const { body } = await create({ tag: 'работа' }).expect(201);
+    const { id } = body;
+    assert.deepEqual(body, { id, guess: 'грусть', confidence: 0.6, top3, alarm: false, needsChoice: false });
+    const row = await client.query(
+      'SELECT status, emotion_nlp, emotion_final, confidence, scores, recommendation FROM entries WHERE id = $1', [id]
+    );
+    assert.deepEqual(row.rows[0], {
+      status: 'pending', emotion_nlp: 'грусть', emotion_final: null, confidence: 0.6, scores, recommendation: null,
+    });
+    const { rows: [{ day }] } = await client.query(
+      "SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date::text AS day"
+    );
+    assert.equal((await authenticated('get', `/entries?date=${day}`).expect(200)).body.pagination.total, 0);
+    await authenticated('get', `/stats/trends?from=${day}&to=${day}`).expect(200, []);
+    assert.equal((await authenticated('get', '/stats/summary').expect(200)).body.totalEntries, 1);
+    assert.equal((await authenticated('get', `/stats/tags?date=${day}`).expect(200)).body.работа, 0);
+    assert.equal(queryGraph.mock.callCount(), 0);
+
+    await confirm(id, { emotion: 'грусть', confirm: 'yes' }, other.id).expect(404);
+    await authenticated('get', `/entries/${id}`, other.id).expect(404);
+    await authenticated('delete', `/entries/${id}`, other.id).expect(404);
+    await confirm(id, { emotion: 'unsupported', confirm: 'own' }).expect(400);
+    await confirm(id, { emotion: 'страх', confirm: 'yes' }).expect(400);
+    await confirm(id, { emotion: 'страх', confirm: 'own' }).expect(200, {
+      empathy: 'Похоже, тревожно. Давай по шагам.',
+      placeholder: 'Что сейчас кажется самым тревожным?',
+    });
+    const done = (await authenticated('get', `/entries?date=${day}`).expect(200)).body;
+    assert.equal(done.pagination.total, 1);
+    assert.equal(done.data[0].emotion, 'страх');
+    assert.deepEqual(done.data[0].tags, ['работа']);
+    await authenticated('get', `/stats/trends?from=${day}&to=${day}`).expect(200, [{ date: day, emotions: ['страх'] }]);
+    assert.equal((await authenticated('get', `/stats/tags?date=${day}`).expect(200)).body.работа, 1);
+    const emotionStats = (await authenticated('get', `/stats/emotions?date=${day}`).expect(200)).body;
+    assert.equal(emotionStats.страх, 1);
+    assert.equal(emotionStats.грусть, 0);
+    assert.equal(queryGraph.mock.callCount(), 0);
+
+    const refined = { emotion: 'счастье', confirm: 'own' };
+    await Promise.all([confirm(id, refined).expect(200), confirm(id, refined).expect(200)]);
+    const history = await client.query(
+      'SELECT previous_emotion, emotion, previous_confirm, confirm FROM entry_emotion_refinements WHERE entry_id = $1',
+      [id]
+    );
+    assert.deepEqual(history.rows, [{ previous_emotion: 'страх', emotion: 'счастье', previous_confirm: 'own', confirm: 'own' }]);
+    const detail = (await authenticated('get', `/entries/${id}`).expect(200)).body;
+    assert.equal(detail.emotion, 'счастье');
+    assert.equal(detail.status, 'done');
+    const saved = await client.query('SELECT confirmed_at FROM entries WHERE id = $1', [id]);
+    assert.ok(saved.rows[0].confirmed_at instanceof Date);
+  });
+
+  await t.test('the server determines low confidence, validates tags, and supports answering later', async () => {
+    const count = () => client.query('SELECT COUNT(*) FROM entries').then(({ rows }) => rows[0].count);
+    const before = await count();
+    await create({ tags: ['работа', 'отдых'] }).expect(400, { error: 'Use a single tag' });
+    await create({ tag: 'нет в списке' }).expect(400, { error: 'Unknown tag' });
+    assert.equal(await count(), before);
+
+    const accepted = (await create().expect(201)).body;
+    await confirm(accepted.id, { confirm: 'yes' }).expect(200, {
+      empathy: 'Понимаю. Грусти тоже нужно место.',
+      placeholder: 'Грусти тоже нужно место. Что ещё на душе?',
+    });
+    const confirmed = (await authenticated('get', `/entries/${accepted.id}`).expect(200)).body;
+    assert.equal(confirmed.emotion, 'грусть');
+    assert.equal(confirmed.confirm, 'yes');
+
+    score = 0.59;
+    const { body } = await create().expect(201);
+    assert.equal(body.guess, 'грусть');
+    assert.equal(body.needsChoice, true);
+    await confirm(body.id, { confirm: 'later' }).expect(200, { empathy: null, placeholder: null });
+    const detail = (await authenticated('get', `/entries/${body.id}`).expect(200)).body;
+    assert.equal(detail.status, 'done');
+    assert.equal(detail.emotion, 'грусть');
+    assert.equal(detail.confirm, 'later');
+  });
+
+  await t.test('saving works with NLP switched off and no emotion is fabricated', async () => {
+    await stopNlp();
+    const { body } = await create().expect(201);
+    assert.deepEqual(body, { id: body.id, guess: null, confidence: null, top3: [], alarm: false, needsChoice: true });
+    assert.equal((await authenticated('get', `/entries/${body.id}`).expect(200)).body.status, 'pending');
+    await confirm(body.id, { confirm: 'yes' }).expect(400);
+    await confirm(body.id, { confirm: 'later' }).expect(200, { empathy: null, placeholder: null });
+    const detail = (await authenticated('get', `/entries/${body.id}`).expect(200)).body;
+    assert.equal(detail.status, 'done');
+    assert.equal(detail.emotion, null);
+    await confirm(body.id, { emotion: 'гнев', confirm: 'own' }).expect(200);
+    assert.equal((await authenticated('get', `/entries/${body.id}`).expect(200)).body.emotion, 'гнев');
+  });
+});
