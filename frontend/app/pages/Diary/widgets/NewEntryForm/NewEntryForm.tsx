@@ -1,132 +1,81 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import Ghost from '../../../../components/Ghost/Ghost';
+import { useState, type FormEvent } from 'react';
+import { IconLock, IconSend } from '@tabler/icons-react';
+import { Button, Card, Chip, TextField } from '../../../../components/ui';
 import { useGetTagsQuery } from '../../../../shared/api/tags/tagsApi';
-import { useCreateEntryMutation } from '../../../../shared/api/entries/entriesApi';
-import { useLazyGetUiReactionQuery } from '../../../../shared/api/uiReaction/uiReactionApi';
+import { useConfirmEntryMutation, useCreateEntryMutation, type CreateEntryResult } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import { applyTheme } from '../../../../shared/helpers/theme';
-import { ym } from '../../../../shared/helpers/ym';
-import { isEmotionalUI } from '../../../../shared/helpers/variant';
 import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
-import type { CSSProperties } from 'react';
-import { Button, Card, Chip, EmotionChip } from '../../../../components/ui';
+import { ym } from '../../../../shared/helpers/ym';
 import styles from './NewEntryForm.module.css';
 
-const DEFAULT_PLACEHOLDER = 'Что произошло сегодня? Опишите ситуацию и мысли...';
-
-interface SubmitResult {
-  emotion: Emotion;
-  recommendation: string;
-}
+const DEFAULT_PLACEHOLDER = 'Что сегодня произошло? Опиши ситуацию и мысли любыми словами.';
+const TAG_ORDER = ['учёба', 'работа', 'семья', 'отношения', 'друзья', 'здоровье', 'отдых'];
 
 interface NewEntryFormProps {
+  time: string;
+  lastEmotion: Emotion | null;
   onEntryCreated: () => void;
 }
 
-export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
-  const { data: allTags = [] } = useGetTagsQuery();
-  const [createEntry, { isLoading }] = useCreateEntryMutation();
-  const [fetchUiReaction] = useLazyGetUiReactionQuery();
-
+export default function NewEntryForm({ time, lastEmotion, onEntryCreated }: NewEntryFormProps) {
+  const { data: tags = [], isError: tagsFailed } = useGetTagsQuery();
+  const [createEntry, createStatus] = useCreateEntryMutation();
+  const [confirmEntry, confirmStatus] = useConfirmEntryMutation();
   const [text, setText] = useState('');
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [result, setResult] = useState<SubmitResult | null>(null);
+  const [tag, setTag] = useState<string | null>(null);
+  const [pending, setPending] = useState<CreateEntryResult | null>(null);
   const [error, setError] = useState('');
-  const [emotionTrigger, setEmotionTrigger] = useState<{ emotion: Emotion; id: number } | null>(null);
-  const [placeholder, setPlaceholder] = useState(DEFAULT_PLACEHOLDER);
+  const isSaving = createStatus.isLoading || confirmStatus.isLoading;
+  const orderedTags = TAG_ORDER.filter((name) => tags.includes(name));
 
-  useEffect(() => {
-    if (!isEmotionalUI) return;
-    const lastEmotion = localStorage.getItem('lastEmotion');
-    if (!lastEmotion) return;
-    fetchUiReaction(lastEmotion)
-      .unwrap()
-      .then((r) => { if (r.placeholder) setPlaceholder(r.placeholder); })
-      .catch(() => {});
-  }, [fetchUiReaction]);
-
-  const toggleTag = (tag: string) => {
-    setSelectedTags((prev) => (prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]));
-  };
-
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!text.trim()) return;
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (isSaving || !text.trim()) return;
     setError('');
-    setResult(null);
-    setEmotionTrigger(null);
     try {
-      const data = await createEntry({ text: text.trim(), tags: selectedTags }).unwrap();
-      setResult({ emotion: data.emotion, recommendation: data.recommendation });
-      if (isEmotionalUI) {
-        applyTheme(data.emotion);
-        setEmotionTrigger({ emotion: data.emotion, id: Date.now() });
-      }
-      ym('reachGoal', 'entry_submitted', { emotion: data.emotion, tags: selectedTags });
-      localStorage.setItem('lastEmotion', data.emotion);
-      if (isEmotionalUI) {
-        fetchUiReaction(data.emotion)
-          .unwrap()
-          .then((r) => { if (r.placeholder) setPlaceholder(r.placeholder); })
-          .catch(() => {});
-      }
+      const entry = pending ?? await createEntry({ text: text.trim(), tag }).unwrap();
+      setPending(entry);
+      await confirmEntry({ id: entry.id, confirm: 'later' }).unwrap();
+      ym('reachGoal', 'entry_submitted', { emotion: entry.guess ?? undefined, tags: tag ? [tag] : [] });
       setText('');
-      setSelectedTags([]);
+      setTag(null);
+      setPending(null);
       onEntryCreated();
-    } catch (err) {
-      setError(getApiErrorMessage(err));
+    } catch (failure) {
+      setError(getApiErrorMessage(failure));
     }
-  };
+  }
 
   return (
-    <div className={styles.diaryTop}>
-      <div className={styles.mascotCol}>
-        <Ghost
-          size={156}
-          state={isLoading && isEmotionalUI ? 'think' : emotionTrigger ? 'react' : 'idle'}
-          emotion={emotionTrigger?.emotion}
-          reactionId={emotionTrigger?.id}
-        />
-      </div>
-
-      <div className={styles.entryCol}>
-        <Card className={styles.entryCard} style={{ padding: 0 }}>
-          <div className={styles.entryCardInner}>
-            <div className={styles.sectionTitle}>Новая запись</div>
-            <form onSubmit={submit} className={styles.formGroup} style={{ gap: 10 }}>
-              <textarea
-                className="ym-disable-keys"
-                value={text}
-                onChange={(e) => setText(e.target.value)}
-                placeholder={placeholder}
-                required
-                style={{ minHeight: 80 }}
-              />
-              <div className={styles.tagsRow}>
-                {allTags.map((tag) => (
-                  <Chip key={tag} pressed={selectedTags.includes(tag)} onClick={() => toggleTag(tag)}>
-                    {tag}
-                  </Chip>
-                ))}
-              </div>
-              {error && <p className="error">{error}</p>}
-              <Button className={styles.submit} type="submit" disabled={isLoading || !text.trim()}>
-                {isLoading ? 'Анализирую...' : 'Добавить'}
-              </Button>
-            </form>
+    <Card className={styles.card}>
+      <form className={styles.form} onSubmit={submit} aria-labelledby="diary-new-entry">
+        <div className={styles.header}>
+          <h2 id="diary-new-entry">Новая запись</h2>
+          <time dateTime={time}>{time}</time>
+        </div>
+        <div className={styles.entryField}>
+          <TextField as="textarea" label="Текст записи" value={text} onChange={(event) => setText(event.target.value)}
+            placeholder={lastEmotion ? getEmotion(lastEmotion).placeholder : DEFAULT_PLACEHOLDER}
+            readOnly={pending !== null || isSaving} required rows={3} />
+        </div>
+        <fieldset className={styles.tagField} disabled={pending !== null || isSaving}>
+          <legend>Тег — по желанию</legend>
+          <div className={styles.tags}>
+            {orderedTags.map((name) => (
+              <Chip key={name} pressed={tag === name} onClick={() => setTag(tag === name ? null : name)}>{name}</Chip>
+            ))}
           </div>
-
-          {result && (
-            <div
-              className={`entry-emotion-band band-${result.emotion}`}
-              style={{ margin: '14px 0 0', '--band-color': getEmotion(result.emotion).color } as CSSProperties}
-            >
-              <EmotionChip emotion={result.emotion} />
-              <span className="entry-recommendation ym-hide-content">{result.recommendation}</span>
-            </div>
-          )}
-        </Card>
-      </div>
-    </div>
+          {tagsFailed && <p className="error">Не получилось загрузить теги.</p>}
+        </fieldset>
+        {error && <p className="error" role="alert">{error}</p>}
+        <div className={styles.footer}>
+          <span><IconLock size={16} aria-hidden="true" />Записи видишь только ты</span>
+          <Button type="submit" disabled={isSaving || !text.trim()}>
+            <IconSend size={17} aria-hidden="true" />
+            {isSaving ? 'Сохраняю…' : pending ? 'Повторить сохранение' : 'Сохранить запись'}
+          </Button>
+        </div>
+      </form>
+    </Card>
   );
 }

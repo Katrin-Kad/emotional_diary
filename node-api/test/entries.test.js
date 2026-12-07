@@ -192,7 +192,42 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     const detail = (await authenticated('get', `/entries/${body.id}`).expect(200)).body;
     assert.equal(detail.status, 'done');
     assert.equal(detail.emotion, null);
+    const { body: latest } = await authenticated('get', '/entries?limit=1&withEmotion=true').expect(200);
+    assert.equal(latest.pagination.total, 4);
+    assert.equal(latest.data[0].emotion, 'грусть');
+    assert.notEqual(latest.data[0].id, body.id);
     await confirm(body.id, { emotion: 'гнев', confirm: 'own' }).expect(200);
     assert.equal((await authenticated('get', `/entries/${body.id}`).expect(200)).body.emotion, 'гнев');
+  });
+
+  await t.test('the diary week ranks three final emotions for each of seven local dates', async () => {
+    await client.query(
+      `INSERT INTO entries (user_id, text, emotion_nlp, emotion_final, status, created_at)
+       SELECT $1, 'synthetic week entry', 'грусть', samples.emotion, 'done', '2020-06-05T21:30:00Z'::timestamptz
+       FROM (VALUES ('страх', 4), ('гнев', 3), ('счастье', 2), ('отвращение', 1)) AS samples(emotion, frequency)
+       CROSS JOIN LATERAL generate_series(1, samples.frequency)`, [owner.id]
+    );
+    await client.query(
+      `INSERT INTO entries (user_id, text, emotion_final, status, created_at)
+       SELECT $1::integer, 'synthetic pending entry', 'нейтральный', 'pending', '2020-06-06T12:00:00Z'::timestamptz
+       FROM generate_series(1, 7)
+       UNION ALL
+       SELECT $2::integer, 'synthetic other entry', 'нейтральный', 'done', '2020-06-06T12:00:00Z'::timestamptz
+       FROM generate_series(1, 7)`, [owner.id, other.id]
+    );
+    const { body: week } = await authenticated('get', '/stats/week?end=2020-06-06').expect(200);
+    assert.deepEqual(week.map(({ date }) => date), [
+      '2020-05-31', '2020-06-01', '2020-06-02', '2020-06-03', '2020-06-04', '2020-06-05', '2020-06-06',
+    ]);
+    assert.deepEqual(week[0].emotions, []);
+    assert.deepEqual(week.at(-2).emotions, ['грусть']);
+    assert.deepEqual(week.at(-1), { date: '2020-06-06', emotions: ['страх', 'гнев', 'счастье'], today: false });
+    const { body: current } = await authenticated('get', '/stats/week').expect(200);
+    const { rows: [{ date }] } = await client.query("SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date::text AS date");
+    assert.equal(current.length, 7);
+    assert.equal(current.at(-1).date, date);
+    assert.equal(current.at(-1).today, true);
+    await authenticated('get', '/stats/week?end=2020-02-31').expect(400);
+    await api.get('/stats/week').expect(401);
   });
 });

@@ -126,11 +126,13 @@ function Footer({ authed }: { authed: boolean }) {
 
 export default function AppShell() {
   const authed = useAppSelector((state) => state.auth.authed) === true;
+  const { pathname } = useLocation();
+  const memberContent = pathname === '/diary' ? `${styles.memberContent} ${styles.diaryContent}` : styles.memberContent;
 
   return (
     <div className={authed ? styles.memberShell : styles.shell}>
       <Header authed={authed} />
-      <main className={authed ? styles.memberContent : styles.content}>
+      <main className={authed ? memberContent : styles.content}>
         <Outlet />
       </main>
       <Footer authed={authed} />

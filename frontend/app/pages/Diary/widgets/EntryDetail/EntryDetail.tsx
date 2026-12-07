@@ -6,11 +6,15 @@ import {
   IconSun, IconCloudRain, IconAlertTriangle, IconBolt,
   IconFlame, IconLeaf, IconMoodConfuzed,
 } from '@tabler/icons-react';
+import { useState } from 'react';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { Button, EmotionChip } from '../../../../components/ui';
 import { useGetStrategiesQuery } from '../../../../shared/api/strategies/strategiesApi';
-import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
+import { EMOTIONS, getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
+import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import { localDate } from '../../../../shared/helpers/date';
 import { useAppSelector } from '../../../../shared/store/hooks';
-import type { Entry } from '../../../../shared/api/entries/entriesApi';
+import { useConfirmEntryMutation, useDeleteEntryMutation, type Entry } from '../../../../shared/api/entries/entriesApi';
 import styles from './EntryDetail.module.css';
 
 type TablerIconComponent = typeof IconStar;
@@ -57,26 +61,54 @@ const formatTimestamp = (createdAt: string, timeZone: string) => {
 
 interface EntryDetailProps {
   entry: Entry;
+  refine: boolean;
   onBack: () => void;
 }
 
-export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
+export default function EntryDetail({ entry, refine, onBack }: EntryDetailProps) {
   const timezone = useAppSelector((state) => state.auth.timezone);
   const primaryTag = entry.tags?.[0] || null;
-  const EmotionIcon = EMOTION_ICONS[entry.emotion] || IconMoodConfuzed;
-  const emotion = getEmotion(entry.emotion);
-  const emotionColor = emotion.color;
+  const [picked, setPicked] = useState(entry.emotion);
+  const [error, setError] = useState('');
+  const [confirmEntry, confirmation] = useConfirmEntryMutation();
+  const [deleteEntry, deletion] = useDeleteEntryMutation();
+  const EmotionIcon = entry.emotion ? EMOTION_ICONS[entry.emotion] : IconMoodConfuzed;
+  const emotion = entry.emotion ? getEmotion(entry.emotion) : null;
+  const emotionColor = emotion?.color ?? 'var(--muted)';
 
-  const { data: stratData, isLoading } = useGetStrategiesQuery({ emotion: entry.emotion, tag: primaryTag });
+  const { data: stratData, isLoading } = useGetStrategiesQuery(
+    !refine && entry.emotion && entry.recommendation ? { emotion: entry.emotion, tag: primaryTag } : skipToken,
+  );
   const sphere = stratData?.sphere ?? null;
   const empathy = stratData?.empathy ?? null;
   const strategies = stratData?.strategies ?? [];
+
+  async function saveEmotion() {
+    if (!picked) return;
+    setError('');
+    try {
+      await confirmEntry({ id: entry.id, emotion: picked, confirm: 'own' }).unwrap();
+      onBack();
+    } catch (failure) {
+      setError(getApiErrorMessage(failure));
+    }
+  }
+
+  async function removeEntry() {
+    setError('');
+    try {
+      await deleteEntry(entry.id).unwrap();
+      onBack();
+    } catch (failure) {
+      setError(getApiErrorMessage(failure));
+    }
+  }
 
   return (
     <div className={styles.page}>
       <div className={styles.content}>
         <div className={styles.topBar}>
-          <button className={styles.backBtn} onClick={onBack}>
+          <button type="button" aria-label="К дневнику" className={styles.backBtn} onClick={onBack}>
             <IconArrowLeft size={20} />
           </button>
           <span className={styles.headerTitle}>{formatHeaderDate(entry.createdAt, timezone)}</span>
@@ -93,27 +125,37 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
           )}
         </div>
 
-        <div className={styles.card}>
+        {refine ? (
+          <div className={styles.card}>
+            <h2>Уточнить эмоцию</h2>
+            <div className={styles.refineChoices}>
+              {EMOTIONS.map(({ id }) => (
+                <EmotionChip key={id} emotion={id} selected={picked === id} onClick={() => setPicked(id)} />
+              ))}
+            </div>
+            <Button onClick={saveEmotion} disabled={!picked || confirmation.isLoading}>Сохранить эмоцию</Button>
+          </div>
+        ) : <div className={styles.card}>
           <div className={styles.emotionRow}>
-            <div className={styles.emotionDot} style={{ background: emotionColor }} />
-            <span className={styles.emotionName}>{emotion.label}</span>
+            {emotion && <div className={styles.emotionDot} style={{ background: `linear-gradient(180deg, ${emotionColor}, transparent)` }} />}
+            <span className={styles.emotionName}>{emotion?.label ?? 'Эмоция не выбрана'}</span>
             {sphere && (
               <span className={styles.sphereBadge}>{SPHERE_LABEL[sphere] || sphere}</span>
             )}
           </div>
-        </div>
+        </div>}
 
-        <div className={styles.card}>
+        {!refine && entry.recommendation && <div className={styles.card}>
           <div className={styles.mascotRow}>
             <div className={styles.emotionCircle} style={{ background: `color-mix(in srgb, ${emotionColor} 20%, transparent)` }}>
               <EmotionIcon size={28} color={emotionColor} />
             </div>
             <div className={`${styles.mascotText} ym-hide-content`}>
-              <div className={styles.empathy}>{empathy || emotion.empathy}</div>
+              <div className={styles.empathy}>{empathy || emotion?.empathy}</div>
               <div className={styles.recommendation}>{entry.recommendation}</div>
             </div>
           </div>
-        </div>
+        </div>}
 
         {!isLoading && strategies.length > 0 && (
           <div className={`${styles.strategiesSection} ym-hide-content`}>
@@ -139,6 +181,10 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
               );
             })}
           </div>
+        )}
+        {error && <p className="error" role="alert">{error}</p>}
+        {!refine && (
+          <div><Button variant="secondary" disabled={deletion.isLoading} onClick={removeEntry}>Удалить запись</Button></div>
         )}
       </div>
     </div>
