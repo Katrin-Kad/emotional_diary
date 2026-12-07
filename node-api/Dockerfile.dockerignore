@@ -1,0 +1,14 @@
+**
+!node-api/
+!node-api/package.json
+!node-api/package-lock.json
+!node-api/src/
+!node-api/src/**
+!node-api/migrations/
+!node-api/migrations/**
+!frontend/
+!frontend/package.json
+!frontend/app/
+!frontend/app/shared/
+!frontend/app/shared/helpers/
+!frontend/app/shared/helpers/emotions.js

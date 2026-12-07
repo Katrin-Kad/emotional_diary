@@ -36,25 +36,7 @@
 }
 .tagsRow::-webkit-scrollbar { display: none; }
 
-.tagChip {
-  padding: 5px 16px;
-  border-radius: 20px;
-  border: 1.5px solid #d1d8f0;
-  background: #fff;
-  cursor: pointer;
-  font-family: var(--f-ui);
-  font-weight: 300;
-  font-size: 0.85rem;
-  transition: all 0.2s;
-  color: rgba(0, 0, 0, 0.69);
-}
-.tagChip:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
-.tagChipSelected {
-  background: var(--ui-accent);
-  border-color: var(--ui-accent);
-  color: #fff;
-}
-.tagChipSelected:hover { opacity: 0.88; color: #fff; }
+.submit { display: flex; margin-inline: auto; }
 
 .entriesHeader {
   text-align: center;
@@ -96,6 +78,7 @@
 
 .entryCard {
   overflow: hidden;
+  margin-bottom: 16px;
 }
 
 .entryCardInner {

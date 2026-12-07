@@ -1,3 +1,4 @@
+import { getEmotion } from '../../../../shared/helpers/emotions';
 import { useState } from 'react';
 import { useGetTagStatsQuery, useGetTrendsQuery } from '../../../../shared/api/stats/statsApi';
 import { localDate, monthAgo } from '../../../../shared/helpers/date';
@@ -53,9 +54,10 @@ export default function TrendsAndTags() {
               <div key={i} className={styles.trendItem}>
                 <span className={styles.trendDate}>{formatDate(t.date)}</span>
                 <div className={styles.trendEmotions}>
-                  {t.emotions.map((em) => (
-                    <span key={em} className={`${styles.trendEmotionText} color-${em}`}>{em}</span>
-                  ))}
+                  {t.emotions.map((id) => {
+                    const { label, ink } = getEmotion(id);
+                    return <span key={id} className={styles.trendEmotionText} style={{ color: ink }}>{label}</span>;
+                  })}
                 </div>
               </div>
             ))}

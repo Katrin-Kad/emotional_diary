@@ -5,6 +5,7 @@ import { nextPageSearch, readNextPage } from '../../shared/helpers/authRedirect'
 import { ym } from '../../shared/helpers/ym';
 import { useAppSelector } from '../../shared/store/hooks';
 import Logo from '../Logo/Logo';
+import { buttonClass } from '../ui';
 import styles from './AppShell.module.css';
 
 const profile = { to: '/profile', label: 'Профиль', Icon: IconUser };
@@ -95,8 +96,8 @@ function Header({ authed }: { authed: boolean }) {
             </div>
           ) : (
             <div className={styles.headerRight}>
-              <Link className={styles.signIn} to={{ pathname: '/login', search: authSearch }}>Войти</Link>
-              <Link className={styles.signUp} to={{ pathname: '/signup', search: authSearch }}>Начать бесплатно</Link>
+              <Link className={buttonClass('secondary')} to={{ pathname: '/login', search: authSearch }}>Войти</Link>
+              <Link className={buttonClass('primary')} to={{ pathname: '/signup', search: authSearch }}>Начать бесплатно</Link>
             </div>
           )}
         </div>

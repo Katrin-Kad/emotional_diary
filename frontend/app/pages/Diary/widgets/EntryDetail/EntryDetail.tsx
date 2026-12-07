@@ -7,7 +7,7 @@ import {
   IconFlame, IconLeaf, IconMoodConfuzed,
 } from '@tabler/icons-react';
 import { useGetStrategiesQuery } from '../../../../shared/api/strategies/strategiesApi';
-import { EMOTION_COLORS, type Emotion } from '../../../../shared/helpers/emotions';
+import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
 import { localDate } from '../../../../shared/helpers/date';
 import { useAppSelector } from '../../../../shared/store/hooks';
 import type { Entry } from '../../../../shared/api/entries/entriesApi';
@@ -64,7 +64,8 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
   const timezone = useAppSelector((state) => state.auth.timezone);
   const primaryTag = entry.tags?.[0] || null;
   const EmotionIcon = EMOTION_ICONS[entry.emotion] || IconMoodConfuzed;
-  const emotionColor = EMOTION_COLORS[entry.emotion] ?? 'var(--accent)';
+  const emotion = getEmotion(entry.emotion);
+  const emotionColor = emotion.color;
 
   const { data: stratData, isLoading } = useGetStrategiesQuery({ emotion: entry.emotion, tag: primaryTag });
   const sphere = stratData?.sphere ?? null;
@@ -95,7 +96,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
         <div className={styles.card}>
           <div className={styles.emotionRow}>
             <div className={styles.emotionDot} style={{ background: emotionColor }} />
-            <span className={styles.emotionName}>{entry.emotion}</span>
+            <span className={styles.emotionName}>{emotion.label}</span>
             {sphere && (
               <span className={styles.sphereBadge}>{SPHERE_LABEL[sphere] || sphere}</span>
             )}
@@ -108,7 +109,7 @@ export default function EntryDetail({ entry, onBack }: EntryDetailProps) {
               <EmotionIcon size={28} color={emotionColor} />
             </div>
             <div className={`${styles.mascotText} ym-hide-content`}>
-              <div className={styles.empathy}>{empathy || 'Понимаю тебя'}</div>
+              <div className={styles.empathy}>{empathy || emotion.empathy}</div>
               <div className={styles.recommendation}>{entry.recommendation}</div>
             </div>
           </div>

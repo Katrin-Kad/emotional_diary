@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router';
+import { Button } from '../../components/ui';
 import PageFrame from '../../routes/PageFrame';
 import { useLogoutMutation } from '../../shared/api/auth/authApi';
 import { resetTheme } from '../../shared/helpers/theme';
@@ -19,7 +20,7 @@ export default function Profile() {
 
   return (
     <PageFrame title="Профиль">
-      <button className="btn btn-ghost" type="button" disabled={isLoading} onClick={handleLogout}>Выйти</button>
+      <Button variant="secondary" disabled={isLoading} onClick={handleLogout}>Выйти</Button>
     </PageFrame>
   );
 }

@@ -1,5 +1,5 @@
 import { isEmotionalUI } from './variant';
-import { EMOTION_COLORS, type Emotion } from './emotions';
+import { getEmotion, type Emotion } from './emotions';
 
 let themeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -16,7 +16,7 @@ export function applyTheme(emotion: Emotion): void {
   if (!isEmotionalUI) return;
 
   if (themeTimer !== null) clearTimeout(themeTimer);
-  const color = EMOTION_COLORS[emotion] ?? 'var(--accent)';
+  const color = `var(--emo-${getEmotion(emotion).token})`;
   const style = document.documentElement.style;
   style.setProperty('--ui-accent', color);
   style.setProperty('--theme-color', color);

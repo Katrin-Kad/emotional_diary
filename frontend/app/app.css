@@ -18,14 +18,6 @@
   --radius: var(--r-card);
   --shadow: var(--shadow-card);
   transition: --ui-accent 1.5s ease, --theme-color 1.5s ease;
-
-  --c-neutral: var(--emo-neu);
-  --c-happiness: var(--emo-joy);
-  --c-sadness: var(--emo-sad);
-  --c-enthusiasm: var(--emo-ent);
-  --c-fear: var(--emo-fear);
-  --c-anger: var(--emo-anger);
-  --c-disgust: var(--emo-disg);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -80,39 +72,6 @@ textarea {
   border-radius: 16px;
 }
 
-.btn {
-  padding: 11px 28px;
-  border: none;
-  border-radius: 30px;
-  font-family: var(--f-ui);
-  font-weight: 500;
-  font-size: 0.95rem;
-  cursor: pointer;
-  transition: opacity 0.2s, transform 0.1s;
-}
-.btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.btn:active:not(:disabled) { transform: scale(0.98); }
-.btn-primary { background: var(--ui-accent); color: #fff; }
-.btn-primary:hover:not(:disabled) { opacity: 0.88; }
-.btn-full { width: 100%; }
-.btn-center { display: block; margin: 0 auto; }
-.btn-ghost {
-  background: transparent;
-  border: 1.5px solid #d8ddf0;
-  color: rgba(0, 0, 0, 0.45);
-  font-size: 0.85rem;
-  padding: 7px 16px;
-}
-.btn-ghost:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
-
-.card {
-  background: #fff;
-  border-radius: var(--radius);
-  padding: 20px 24px;
-  box-shadow: var(--shadow);
-  margin-bottom: 16px;
-}
-
 .entry-emotion-band {
   display: flex;
   align-items: flex-start;
@@ -137,13 +96,13 @@ textarea {
   transform-origin: left;
 }
 
-.band-нейтральный::before { --band-color: var(--c-neutral);    animation: band-нейтральный 1.1s linear forwards; }
-.band-счастье::before     { --band-color: var(--c-happiness);  animation: band-счастье     1.0s ease-out forwards; }
-.band-грусть::before      { --band-color: var(--c-sadness);    animation: band-грусть      1.8s ease-in forwards; }
-.band-энтузиазм::before   { --band-color: var(--c-enthusiasm); animation: band-энтузиазм   0.7s ease-out forwards; }
-.band-страх::before       { --band-color: var(--c-fear);       animation: band-страх       1.3s ease-out forwards; }
-.band-гнев::before        { --band-color: var(--c-anger);      animation: band-гнев        0.55s ease-out forwards; }
-.band-отвращение::before  { --band-color: var(--c-disgust);    animation: band-отвращение  1.6s ease-in-out forwards; }
+.band-нейтральный::before { animation: band-нейтральный 1.1s linear forwards; }
+.band-счастье::before     { animation: band-счастье     1.0s ease-out forwards; }
+.band-грусть::before      { animation: band-грусть      1.8s ease-in forwards; }
+.band-энтузиазм::before   { animation: band-энтузиазм   0.7s ease-out forwards; }
+.band-страх::before       { animation: band-страх       1.3s ease-out forwards; }
+.band-гнев::before        { animation: band-гнев        0.55s ease-out forwards; }
+.band-отвращение::before  { animation: band-отвращение  1.6s ease-in-out forwards; }
 
 @keyframes band-нейтральный {
   from { transform: scaleX(0); }
@@ -215,26 +174,6 @@ body[data-variant="b"] .entry-emotion-band::before {
   flex: 1;
 }
 
-.emotion-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 3px 12px;
-  border-radius: 20px;
-  font-family: var(--f-ui);
-  font-weight: 500;
-  font-size: 0.8rem;
-  white-space: nowrap;
-  flex-shrink: 0;
-  color: #fff;
-}
-.badge-нейтральный { background: var(--c-neutral); }
-.badge-счастье     { background: var(--c-happiness);  color: rgba(0,0,0,0.69); }
-.badge-грусть      { background: var(--c-sadness); }
-.badge-энтузиазм   { background: var(--c-enthusiasm); }
-.badge-страх       { background: var(--c-fear); }
-.badge-гнев        { background: var(--c-anger); }
-.badge-отвращение  { background: var(--c-disgust); }
-
 .entry-score {
   font-family: var(--f-ui);
   font-weight: 400;
@@ -246,22 +185,7 @@ body[data-variant="b"] .entry-emotion-band::before {
   align-self: center;
 }
 
-.bar-нейтральный { background: var(--c-neutral); }
-.bar-счастье     { background: var(--c-happiness); }
-.bar-грусть      { background: var(--c-sadness); }
-.bar-энтузиазм   { background: var(--c-enthusiasm); }
-.bar-страх       { background: var(--c-fear); }
-.bar-гнев        { background: var(--c-anger); }
-.bar-отвращение  { background: var(--c-disgust); }
-.bar-tag         { background: var(--ui-accent); }
-
-.color-нейтральный { color: var(--c-neutral); }
-.color-счастье     { color: var(--c-happiness); }
-.color-грусть      { color: var(--c-sadness); }
-.color-энтузиазм   { color: var(--c-enthusiasm); }
-.color-страх       { color: var(--c-fear); }
-.color-гнев        { color: var(--c-anger); }
-.color-отвращение  { color: var(--c-disgust); }
+.bar-tag { background: var(--ui-accent); }
 
 .error { color: #e05555; font-family: var(--f-ui); font-size: 0.83rem; margin-top: 2px; }
 .empty {

@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { useGetEmotionStatsQuery } from '../../../../shared/api/stats/statsApi';
-import type { Emotion } from '../../../../shared/helpers/emotions';
+import { Chip } from '../../../../components/ui';
+import { EMOTIONS } from '../../../../shared/helpers/emotions';
 import styles from '../../Stats.module.css';
 
-const EMOTIONS: Emotion[] = ['счастье', 'грусть', 'гнев', 'энтузиазм', 'страх', 'нейтральный', 'отвращение'];
 const TAG_FILTERS = ['Все', 'Учёба', 'Работа', 'Семья', 'Отношения', 'Здоровье', 'Друзья', 'Отдых', 'Другое'];
 
 const toQueryTag = (activeTag: string): string | null => {
@@ -26,25 +26,19 @@ export default function EmotionsBreakdown() {
       <div className={styles.sectionCardTitle}>Эмоции за все время</div>
       <div className={styles.tagFilterRow}>
         {TAG_FILTERS.map((t) => (
-          <button
-            key={t}
-            className={`${styles.filterChip} ${activeTag === t ? styles.filterChipActive : ''}`}
-            onClick={() => setActiveTag(t)}
-          >
-            {t}
-          </button>
+          <Chip key={t} pressed={activeTag === t} onClick={() => setActiveTag(t)}>{t}</Chip>
         ))}
       </div>
-      {emotionStats && EMOTIONS.map((em) => (
-        <div key={em} className={styles.statRow}>
-          <span className={styles.statLabel}>{em}</span>
+      {emotionStats && EMOTIONS.map(({ id, label, color }) => (
+        <div key={id} className={styles.statRow}>
+          <span className={styles.statLabel}>{label}</span>
           <div className={styles.statBarWrap}>
             <div
-              className={`${styles.statBar} bar-${em}`}
-              style={{ width: `${((emotionStats[em] || 0) / maxEmotion) * 100}%` }}
+              className={styles.statBar}
+              style={{ backgroundColor: color, width: `${((emotionStats[id] || 0) / maxEmotion) * 100}%` }}
             />
           </div>
-          <span className={styles.statCount}>{emotionStats[em] || 0}</span>
+          <span className={styles.statCount}>{emotionStats[id] || 0}</span>
         </div>
       ))}
     </div>

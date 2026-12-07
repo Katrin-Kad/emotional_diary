@@ -1,5 +1,6 @@
 import { Link, Navigate } from 'react-router';
 import { useAppSelector } from '../shared/store/hooks';
+import { buttonClass } from '../components/ui';
 import PageFrame from './PageFrame';
 import styles from './PublicPage.module.css';
 import { SessionPending } from './SessionLayout';
@@ -13,7 +14,7 @@ export default function Home() {
   return (
     <PageFrame title="Дневник эмоций">
       <div className={styles.actions}>
-        <Link className="btn btn-primary" to="/signup">Начать бесплатно</Link>
+        <Link className={buttonClass('primary')} to="/signup">Начать бесплатно</Link>
       </div>
     </PageFrame>
   );

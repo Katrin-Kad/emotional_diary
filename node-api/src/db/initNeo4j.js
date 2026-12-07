@@ -1,5 +1,5 @@
 const driver = require('./neo4j');
-const EMOTIONS = require('./emotions');
+const emotions = require('./emotions');
 
 const OPPOSITES = [
   ['счастье',    'грусть'],
@@ -132,7 +132,7 @@ async function initNeo4j() {
   const session = driver.session();
   try {
 
-    for (const e of EMOTIONS) {
+    for (const e of await emotions) {
       await session.run(
         `MERGE (em:Emotion {name: $name})
          SET em.color = $color, em.animation = $animation, em.empathy = $empathy,

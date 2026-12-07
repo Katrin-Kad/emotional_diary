@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react';
+import { EmotionChip } from '../../../../components/ui';
+import { getEmotion } from '../../../../shared/helpers/emotions';
 import { useEffect, useRef, useState } from 'react';
 import { useDeleteEntryMutation, useGetEntriesQuery, type Entry } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
@@ -82,8 +85,11 @@ export default function EntriesList({ date, onDateChange, onSelect }: EntriesLis
                 <span className={styles.sitLabel}>Ситуация: </span>{entry.text}
               </div>
 
-              <div className={`entry-emotion-band band-${entry.emotion}`}>
-                <span className={`emotion-badge badge-${entry.emotion}`}>{entry.emotion}</span>
+              <div
+                className={`entry-emotion-band band-${entry.emotion}`}
+                style={{ '--band-color': getEmotion(entry.emotion).color } as CSSProperties}
+              >
+                <EmotionChip emotion={entry.emotion} />
                 {entry.recommendation && (
                   <span className="entry-recommendation ym-hide-content">{entry.recommendation}</span>
                 )}

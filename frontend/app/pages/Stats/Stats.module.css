@@ -93,25 +93,6 @@
   margin-bottom: 16px;
 }
 
-.filterChip {
-  padding: 4px 14px;
-  border-radius: 20px;
-  border: 1.5px solid #d1d8f0;
-  background: #fff;
-  cursor: pointer;
-  font-family: var(--f-ui);
-  font-size: 0.82rem;
-  color: rgba(0, 0, 0, 0.55);
-  transition: all 0.2s;
-}
-.filterChip:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
-.filterChipActive {
-  background: var(--ui-accent);
-  border-color: var(--ui-accent);
-  color: #fff;
-}
-.filterChipActive:hover { opacity: 0.88; color: #fff; }
-
 .analyticsGrid {
   display: grid;
   grid-template-columns: 1fr 1fr;
