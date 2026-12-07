@@ -56,6 +56,16 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
   assert.equal(migrated.timezone, 'Europe/Moscow');
   assert.equal(migrated.created_at.toISOString(), '2020-06-05T19:30:00.000Z');
 
+  await t.test('rollback restores UTC timestamps for the previous schema', async () => {
+    assert.deepEqual(await runMigrations(client, { directory, direction: 'down' }), ['002_user_timezone']);
+    const legacy = await client.query('SELECT created_at::text AS created_at FROM users WHERE id = $1', [user.id]);
+    assert.equal(legacy.rows[0].created_at, '2020-06-05 19:30:00');
+    const entries = await client.query('SELECT created_at::text AS created_at FROM entries ORDER BY created_at');
+    assert.deepEqual(entries.rows.map((entry) => entry.created_at), ['2020-06-05 19:30:00', '2020-06-05 21:30:00']);
+    assert.deepEqual(await runMigrations(client, { directory }), ['002_user_timezone']);
+  });
+  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation']);
+
   process.env.DATABASE_URL = connectionString;
   process.env.JWT_SECRET = 'timezone-test-only';
   const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
@@ -95,8 +105,8 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
 
   await t.test('consecutive Moscow days form a streak across the UTC date boundary', async () => {
     await client.query(`
-      INSERT INTO entries (user_id, text, emotion, created_at)
-      SELECT $1, 'synthetic streak entry', 'счастье',
+      INSERT INTO entries (user_id, text, emotion_final, status, created_at)
+      SELECT $1, 'synthetic streak entry', 'счастье', 'done',
         (local_today + local_offset) AT TIME ZONE 'Europe/Moscow'
       FROM (SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date AS local_today) clock
       CROSS JOIN (VALUES (INTERVAL '-90 minutes'), (INTERVAL '30 minutes')) AS times(local_offset)
@@ -123,12 +133,5 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
     }).expect(201)).body;
     const saved = await client.query('SELECT timezone FROM users WHERE id = $1', [registered.id]);
     assert.equal(saved.rows[0].timezone, 'Asia/Tokyo');
-  });
-
-  await t.test('rollback restores UTC timestamps for the previous schema', async () => {
-    assert.deepEqual(await runMigrations(client, { directory, direction: 'down' }), ['002_user_timezone']);
-    const legacy = await client.query('SELECT created_at::text AS created_at FROM users WHERE id = $1', [user.id]);
-    assert.equal(legacy.rows[0].created_at, '2020-06-05 19:30:00');
-    assert.equal((await client.query('SELECT COUNT(*) FROM entries')).rows[0].count, '4');
   });
 });

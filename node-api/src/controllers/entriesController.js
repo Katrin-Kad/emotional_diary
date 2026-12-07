@@ -1,37 +1,125 @@
 const db = require('../db');
+const emotions = require('../db/emotions');
 const { ENTRY_DAY } = require('../db/localDay');
+const { CONFIDENCE_THRESHOLD } = require('../config/diary');
 const nlpService = require('../services/nlpService');
-const knowledgeBase = require('../services/knowledgeBase');
+
+const CONFIRMATIONS = ['yes', 'own', 'later'];
+
+function parseEntryId(id) {
+  const number = Number(id);
+  return /^[1-9]\d*$/.test(id) && number <= 2_147_483_647 ? number : null;
+}
 
 exports.createEntry = async (req, res) => {
-  const { text, tags = [] } = req.body;
-  const userId = req.user.id;
+  const { text, tag = null, tags } = req.body;
+  if (tags !== undefined || (tag !== null && (typeof tag !== 'string' || !tag.trim()))) {
+    return res.status(400).json({ error: 'Use a single tag' });
+  }
 
   try {
-    const { emotion, score } = await nlpService.analyzeEmotion(text);
+    const analysis = await nlpService.analyzeEmotion(text).catch(() => null);
+    const guess = (await emotions).find(({ name }) => name === analysis?.emotion)?.name ?? null;
+    const confidence = guess && Number.isFinite(analysis.score) && analysis.score >= 0 && analysis.score <= 1
+      ? analysis.score
+      : null;
+    const scores = guess ? analysis.scores ?? null : null;
+    const top3 = guess ? analysis.top3 ?? [] : [];
 
-    const primaryTag = tags[0] || null;
-    const { recommendation } = await knowledgeBase.getRecommendation(emotion, primaryTag);
-
-    const entryResult = await db.query(
-      'INSERT INTO entries (user_id, text, emotion, emotion_score, recommendation) VALUES ($1, $2, $3, $4, $5) RETURNING id',
-      [userId, text, emotion, score, recommendation]
+    const { rows: [entry] } = await db.query(
+      `WITH selected_tag AS (
+         SELECT id FROM tags WHERE name = $6
+       ), new_entry AS (
+         INSERT INTO entries (user_id, text, emotion_nlp, confidence, scores, status)
+         SELECT $1, $2, $3, $4, $5, 'pending'
+         WHERE $6::text IS NULL OR EXISTS (SELECT 1 FROM selected_tag)
+         RETURNING id
+       ), linked_tag AS (
+         INSERT INTO entry_tags (entry_id, tag_id)
+         SELECT new_entry.id, selected_tag.id FROM new_entry CROSS JOIN selected_tag
+       )
+       SELECT id FROM new_entry`,
+      [req.user.id, text, guess, confidence, scores, tag]
     );
-    const entryId = entryResult.rows[0].id;
+    if (!entry) return res.status(400).json({ error: 'Unknown tag' });
 
-    if (tags.length) {
-      const tagRows = await db.query('SELECT id, name FROM tags WHERE name = ANY($1)', [tags]);
-      for (const tag of tagRows.rows) {
-        await db.query(
-          'INSERT INTO entry_tags (entry_id, tag_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
-          [entryId, tag.id]
-        );
-      }
-    }
-
-    res.json({ entryId, emotion, score, recommendation });
+    res.status(201).json({
+      id: entry.id,
+      guess,
+      confidence,
+      top3,
+      alarm: false,
+      needsChoice: confidence === null || confidence < CONFIDENCE_THRESHOLD,
+    });
   } catch {
     console.error('Failed to create diary entry');
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.confirmEntry = async (req, res) => {
+  const entryId = parseEntryId(req.params.id);
+  if (!entryId) return res.status(400).json({ error: 'Invalid entry id' });
+
+  const { emotion, confirm } = req.body ?? {};
+  try {
+    const definitions = await emotions;
+    if (!CONFIRMATIONS.includes(confirm)
+      || (confirm === 'own' && emotion == null)
+      || (emotion != null && !definitions.some(({ name }) => name === emotion))) {
+      return res.status(400).json({ error: 'Invalid emotion or confirmation' });
+    }
+
+    const dbClient = await db.connect();
+    let finalEmotion;
+    try {
+      await dbClient.query('BEGIN');
+      const { rows: [entry] } = await dbClient.query(
+        `SELECT status, confirm, emotion_nlp, emotion_final
+         FROM entries WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        [entryId, req.user.id]
+      );
+      if (!entry) {
+        await dbClient.query('ROLLBACK');
+        return res.status(404).json({ error: 'Entry not found' });
+      }
+
+      if (confirm === 'yes' && (!entry.emotion_nlp || (emotion != null && emotion !== entry.emotion_nlp))) {
+        await dbClient.query('ROLLBACK');
+        return res.status(400).json({ error: 'Confirmation must match the NLP guess' });
+      }
+
+      if (confirm === 'own') finalEmotion = emotion;
+      if (confirm === 'yes') finalEmotion = entry.emotion_nlp;
+      if (confirm === 'later') finalEmotion = entry.emotion_final ?? entry.emotion_nlp;
+
+      if (entry.status !== 'done' || entry.emotion_final !== finalEmotion || entry.confirm !== confirm) {
+        if (entry.status === 'done') {
+          await dbClient.query(
+            `INSERT INTO entry_emotion_refinements (entry_id, previous_emotion, emotion, previous_confirm, confirm)
+             VALUES ($1, $2, $3, $4, $5)`,
+            [entryId, entry.emotion_final, finalEmotion, entry.confirm, confirm]
+          );
+        }
+        await dbClient.query(
+          `UPDATE entries SET emotion_final = $3, confirm = $4, status = 'done',
+                 confirmed_at = COALESCE(confirmed_at, CURRENT_TIMESTAMP)
+           WHERE id = $1 AND user_id = $2`,
+          [entryId, req.user.id, finalEmotion, confirm]
+        );
+      }
+      await dbClient.query('COMMIT');
+    } catch (error) {
+      await dbClient.query('ROLLBACK');
+      throw error;
+    } finally {
+      dbClient.release();
+    }
+
+    const reaction = confirm === 'later' ? null : definitions.find(({ name }) => name === finalEmotion);
+    res.json({ empathy: reaction?.empathy ?? null, placeholder: reaction?.placeholder ?? null });
+  } catch {
+    console.error('Failed to confirm diary entry');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -48,7 +136,7 @@ exports.getEntries = async (req, res) => {
     const { rows: [summary] } = await db.query(
       `SELECT u.timezone, COUNT(e.id) AS count
        FROM users u
-       LEFT JOIN entries e ON e.user_id = u.id${date ? ` AND ${ENTRY_DAY} = $2` : ''}
+       LEFT JOIN entries e ON e.user_id = u.id AND e.status = 'done'${date ? ` AND ${ENTRY_DAY} = $2` : ''}
        WHERE u.id = $1
        GROUP BY u.id`,
       params
@@ -56,13 +144,14 @@ exports.getEntries = async (req, res) => {
     const total = Number(summary?.count ?? 0);
 
     let query = `
-      SELECT e.id, e.text, e.emotion, e.emotion_score, e.recommendation, e.created_at,
+      SELECT e.id, e.text, e.emotion_final AS emotion, COALESCE(e.confidence, e.emotion_score) AS score,
+             e.confirm, e.recommendation, e.created_at,
              COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
       FROM entries e
       JOIN users u ON u.id = e.user_id
       LEFT JOIN entry_tags et ON et.entry_id = e.id
       LEFT JOIN tags t ON t.id = et.tag_id
-      WHERE e.user_id = $1`;
+      WHERE e.user_id = $1 AND e.status = 'done'`;
     if (date) {
       query += ` AND ${ENTRY_DAY} = $2`;
     }
@@ -77,7 +166,8 @@ exports.getEntries = async (req, res) => {
         id: r.id,
         text: r.text,
         emotion: r.emotion,
-        score: r.emotion_score,
+        score: r.score,
+        confirm: r.confirm,
         recommendation: r.recommendation,
         tags: r.tags,
         createdAt: r.created_at,
@@ -92,12 +182,13 @@ exports.getEntries = async (req, res) => {
 
 exports.getEntry = async (req, res) => {
   const userId = req.user.id;
-  const entryId = parseInt(req.params.id);
-  if (isNaN(entryId)) return res.status(400).json({ error: 'Invalid entry id' });
+  const entryId = parseEntryId(req.params.id);
+  if (!entryId) return res.status(400).json({ error: 'Invalid entry id' });
 
   try {
     const result = await db.query(
-      `SELECT e.id, e.text, e.emotion, e.emotion_score, e.recommendation, e.created_at,
+      `SELECT e.id, e.text, e.emotion_final AS emotion, COALESCE(e.confidence, e.emotion_score) AS score,
+              e.status, e.confirm, e.recommendation, e.created_at,
               COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
        FROM entries e
        LEFT JOIN entry_tags et ON et.entry_id = e.id
@@ -114,7 +205,9 @@ exports.getEntry = async (req, res) => {
       id: r.id,
       text: r.text,
       emotion: r.emotion,
-      score: r.emotion_score,
+      score: r.score,
+      status: r.status,
+      confirm: r.confirm,
       recommendation: r.recommendation,
       tags: r.tags,
       createdAt: r.created_at,
@@ -127,8 +220,8 @@ exports.getEntry = async (req, res) => {
 
 exports.deleteEntry = async (req, res) => {
   const userId = req.user.id;
-  const entryId = parseInt(req.params.id);
-  if (isNaN(entryId)) return res.status(400).json({ error: 'Invalid entry id' });
+  const entryId = parseEntryId(req.params.id);
+  if (!entryId) return res.status(400).json({ error: 'Invalid entry id' });
 
   try {
     const result = await db.query(

@@ -11,7 +11,7 @@ exports.getSummary = async (req, res) => {
     const { rows } = await db.query(
       `SELECT ${TODAY} - ${ENTRY_DAY} AS days_ago, COUNT(*) AS count
        FROM entries e JOIN users u ON u.id = e.user_id
-       WHERE e.user_id = $1
+       WHERE e.user_id = $1 AND e.status = 'done'
        GROUP BY days_ago ORDER BY days_ago`,
       [userId]
     );
@@ -30,8 +30,8 @@ exports.getSummary = async (req, res) => {
       activeDays: rows.filter(({ days_ago }) => days_ago !== null).length,
       streak,
     });
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to load diary summary');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -42,9 +42,9 @@ exports.getEmotionStats = async (req, res) => {
 
   try {
     const params = [userId];
-    let query = `SELECT e.emotion, COUNT(*) FROM entries e
+    let query = `SELECT e.emotion_final AS emotion, COUNT(*) FROM entries e
       JOIN users u ON u.id = e.user_id
-      WHERE e.user_id = $1`;
+      WHERE e.user_id = $1 AND e.status = 'done'`;
     if (tag === 'другое') {
       query += ' AND NOT EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id)';
     } else if (tag) {
@@ -58,7 +58,7 @@ exports.getEmotionStats = async (req, res) => {
       params.push(date);
       query += ` AND ${ENTRY_DAY} = $${params.length}`;
     }
-    query += ' GROUP BY e.emotion';
+    query += ' GROUP BY e.emotion_final';
 
     const result = await db.query(query, params);
     const stats = Object.fromEntries((await emotions).map(({ name }) => [name, 0]));
@@ -68,8 +68,8 @@ exports.getEmotionStats = async (req, res) => {
       }
     }
     res.json(stats);
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to load emotion statistics');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -85,14 +85,14 @@ exports.getTagStats = async (req, res) => {
       JOIN users u ON u.id = e.user_id
       JOIN entry_tags et ON et.entry_id = e.id
       JOIN tags t ON t.id = et.tag_id
-      WHERE e.user_id = $1${dateFilter}
+      WHERE e.user_id = $1 AND e.status = 'done'${dateFilter}
       GROUP BY t.name ORDER BY COUNT(*) DESC`;
 
     const [result, otherRes] = await Promise.all([
       db.query(query, params),
       db.query(
         `SELECT COUNT(*) FROM entries e JOIN users u ON u.id = e.user_id
-         WHERE e.user_id = $1${dateFilter}
+         WHERE e.user_id = $1 AND e.status = 'done'${dateFilter}
          AND NOT EXISTS (SELECT 1 FROM entry_tags et WHERE et.entry_id = e.id)`,
         params
       ),
@@ -105,8 +105,8 @@ exports.getTagStats = async (req, res) => {
     }
     stats['другое'] = parseInt(otherRes.rows[0].count);
     res.json(stats);
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to load tag statistics');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -117,18 +117,18 @@ exports.getTrends = async (req, res) => {
 
   try {
     const params = [userId];
-    let query = `SELECT to_char(${ENTRY_DAY}, 'YYYY-MM-DD') AS date, e.emotion, COUNT(*) AS cnt
-      FROM entries e JOIN users u ON u.id = e.user_id WHERE e.user_id = $1`;
+    let query = `SELECT to_char(${ENTRY_DAY}, 'YYYY-MM-DD') AS date, e.emotion_final AS emotion, COUNT(*) AS cnt
+      FROM entries e JOIN users u ON u.id = e.user_id WHERE e.user_id = $1 AND e.status = 'done'`;
     if (from) { params.push(from); query += ` AND ${ENTRY_DAY} >= $${params.length}`; }
     if (to)   { params.push(to);   query += ` AND ${ENTRY_DAY} <= $${params.length}`; }
-    query += ` GROUP BY ${ENTRY_DAY}, e.emotion ORDER BY date ASC`;
+    query += ` GROUP BY ${ENTRY_DAY}, e.emotion_final ORDER BY date ASC`;
 
     const result = await db.query(query, params);
 
     const byDate = {};
     for (const { date, emotion, cnt } of result.rows) {
       if (!byDate[date]) byDate[date] = [];
-      byDate[date].push({ emotion, cnt: Number(cnt) });
+      if (emotion !== null) byDate[date].push({ emotion, cnt: Number(cnt) });
     }
 
     const trends = Object.entries(byDate)
@@ -139,8 +139,8 @@ exports.getTrends = async (req, res) => {
       });
 
     res.json(trends);
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to load diary trends');
     res.status(500).json({ error: 'Server error' });
   }
 };
@@ -159,42 +159,36 @@ exports.getInsight = async (req, res) => {
       const params = days === null ? [userId] : [userId, days];
       const dateFilter = days === null ? '' : ` AND ${ENTRY_DAY} >= ${TODAY} - $2::integer`;
 
-      const countRes = await db.query(
-        `SELECT COUNT(*) FROM entries e JOIN users u ON u.id = e.user_id
-         WHERE e.user_id = $1${dateFilter}`,
+      const { rows: [topEmotion] } = await db.query(
+        `SELECT e.emotion_final AS emotion, COUNT(*) AS cnt
+         FROM entries e JOIN users u ON u.id = e.user_id
+         WHERE e.user_id = $1 AND e.status = 'done' AND e.emotion_final IS NOT NULL${dateFilter}
+         GROUP BY e.emotion_final ORDER BY cnt DESC LIMIT 1`,
         params
       );
-      if (parseInt(countRes.rows[0].count) === 0) continue;
+      if (!topEmotion) continue;
 
-      const [emotionRes, tagRes] = await Promise.all([
-        db.query(
-          `SELECT e.emotion, COUNT(*) as cnt FROM entries e JOIN users u ON u.id = e.user_id
-           WHERE e.user_id = $1${dateFilter}
-           GROUP BY e.emotion ORDER BY cnt DESC LIMIT 1`,
-          params
-        ),
-        db.query(
-          `SELECT t.name, COUNT(*) as cnt
-           FROM entries e
-           JOIN users u ON u.id = e.user_id
-           JOIN entry_tags et ON et.entry_id = e.id
-           JOIN tags t ON t.id = et.tag_id
-           WHERE e.user_id = $1${dateFilter}
-           GROUP BY t.name ORDER BY cnt DESC LIMIT 1`,
-          params
-        ),
-      ]);
+      const { rows: [topTag] } = await db.query(
+        `SELECT t.name, COUNT(*) as cnt
+         FROM entries e
+         JOIN users u ON u.id = e.user_id
+         JOIN entry_tags et ON et.entry_id = e.id
+         JOIN tags t ON t.id = et.tag_id
+         WHERE e.user_id = $1 AND e.status = 'done'${dateFilter}
+         GROUP BY t.name ORDER BY cnt DESC LIMIT 1`,
+        params
+      );
 
-      const emotion = emotionRes.rows[0]?.emotion || 'нейтральный';
-      const tag     = tagRes.rows[0]?.name || null;
+      const { emotion } = topEmotion;
+      const tag = topTag?.name ?? null;
       const { recommendation } = await knowledgeBase.getRecommendation(emotion, tag);
 
       return res.json({ emotion, tag, recommendation, period: label });
     }
 
     return res.json({ emotion: null, tag: null, recommendation: null, period: 'none' });
-  } catch (err) {
-    console.error(err);
+  } catch {
+    console.error('Failed to load diary insight');
     res.status(500).json({ error: 'Server error' });
   }
 };

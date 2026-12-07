@@ -6,6 +6,7 @@ const entries = require('../controllers/entriesController');
 router.post('/', authMiddleware, validateEntryText, entries.createEntry);
 router.get('/', authMiddleware, entries.getEntries);
 router.get('/:id', authMiddleware, entries.getEntry);
+router.patch('/:id/confirm', authMiddleware, entries.confirmEntry);
 router.delete('/:id', authMiddleware, entries.deleteEntry);
 
 module.exports = router;

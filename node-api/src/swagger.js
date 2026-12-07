@@ -18,8 +18,11 @@ const options = {
           properties: {
             id: { type: 'integer' },
             text: { type: 'string' },
-            emotion: { type: 'string', enum: ['нейтральный','счастье','грусть','энтузиазм','страх','гнев','отвращение'] },
-            recommendation: { type: 'string' },
+            emotion: { type: 'string', nullable: true, description: 'Final emotion' },
+            score: { type: 'number', nullable: true },
+            status: { type: 'string', enum: ['pending', 'done'], description: 'Included when getting one entry' },
+            confirm: { type: 'string', nullable: true, enum: ['yes', 'own', 'later', null] },
+            recommendation: { type: 'string', nullable: true },
             tags: { type: 'array', items: { type: 'string' } },
             createdAt: { type: 'string', format: 'date-time' },
           },
@@ -29,6 +32,28 @@ const options = {
           properties: {
             emotion: { type: 'string' },
             score: { type: 'number' },
+          },
+        },
+        PendingEntry: {
+          type: 'object',
+          required: ['id', 'guess', 'confidence', 'top3', 'alarm', 'needsChoice'],
+          properties: {
+            id: { type: 'integer' },
+            guess: { type: 'string', nullable: true, description: 'NLP guess, if available' },
+            confidence: { type: 'number', nullable: true, minimum: 0, maximum: 1 },
+            top3: {
+              type: 'array', maxItems: 3, items: { $ref: '#/components/schemas/EmotionResult' },
+            },
+            alarm: { type: 'boolean', example: false },
+            needsChoice: { type: 'boolean', description: 'True when NLP confidence is below the server threshold or unavailable' },
+          },
+        },
+        EntryReaction: {
+          type: 'object',
+          required: ['empathy', 'placeholder'],
+          properties: {
+            empathy: { type: 'string', nullable: true },
+            placeholder: { type: 'string', nullable: true },
           },
         },
       },
@@ -56,7 +81,7 @@ const options = {
       '/entries': {
         get: {
           tags: ['Entries'],
-          summary: 'Get entries (paginated, optional date filter)',
+          summary: 'Get completed entries (paginated, optional date filter)',
           security: [{ cookieAuth: [] }],
           parameters: [
             { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
@@ -67,10 +92,22 @@ const options = {
         },
         post: {
           tags: ['Entries'],
-          summary: 'Create entry (runs NLP analysis)',
+          summary: 'Create a pending entry and return an emotion guess',
           security: [{ cookieAuth: [] }],
-          requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['text'], properties: { text: { type: 'string' }, tags: { type: 'array', items: { type: 'string' } } } } } } },
-          responses: { 200: { description: 'Entry created with emotion and recommendation' } },
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: {
+              type: 'object', required: ['text'],
+              properties: { text: { type: 'string', maxLength: 5000 }, tag: { type: 'string', nullable: true, example: 'работа' } },
+            } } },
+          },
+          responses: {
+            201: {
+              description: 'Pending entry created. Unavailable NLP does not prevent saving.',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/PendingEntry' } } },
+            },
+            400: { description: 'Invalid text or tag' },
+          },
         },
       },
       '/entries/{id}': {
@@ -87,6 +124,35 @@ const options = {
           security: [{ cookieAuth: [] }],
           parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
           responses: { 200: { description: 'Deleted' }, 404: { description: 'Not found' } },
+        },
+      },
+      '/entries/{id}/confirm': {
+        patch: {
+          tags: ['Entries'],
+          summary: 'Confirm or refine the emotion of an entry',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: {
+              type: 'object', required: ['confirm'],
+              properties: {
+                confirm: { type: 'string', enum: ['yes', 'own', 'later'] },
+                emotion: {
+                  type: 'string', nullable: true, example: 'грусть',
+                  description: 'Required for own. When supplied with yes, it must match the NLP guess. Later keeps the current emotion or guess.',
+                },
+              },
+            } } },
+          },
+          responses: {
+            200: {
+              description: 'Completed entry. Later returns no reaction.',
+              content: { 'application/json': { schema: { $ref: '#/components/schemas/EntryReaction' } } },
+            },
+            400: { description: 'Invalid confirmation or emotion' },
+            404: { description: 'Entry does not belong to this user or does not exist' },
+          },
         },
       },
       '/analyze-emotion': {

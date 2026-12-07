@@ -1,8 +1,8 @@
 const MAX_ENTRY_LENGTH = 5000;
 
 module.exports = (req, res, next) => {
-  const { text } = req.body;
-  if (typeof text !== 'string' || !text) {
+  const { text } = req.body ?? {};
+  if (typeof text !== 'string' || !text.trim()) {
     return res.status(400).json({ error: 'Text is required' });
   }
   if ([...text].length > MAX_ENTRY_LENGTH) {
