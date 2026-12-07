@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import Mascot, { type EmotionTrigger } from '../../../../components/Mascot/Mascot';
 import { useGetInsightQuery } from '../../../../shared/api/stats/statsApi';
 import { isEmotionalUI } from '../../../../shared/helpers/variant';
+import { getEmotion } from '../../../../shared/helpers/emotions';
 import styles from '../../Stats.module.css';
 
 const periodLabel = (period: '3days' | '7days' | 'all') =>
@@ -36,18 +37,19 @@ export default function InsightBanner() {
     }
     const { tag, emotion, recommendation, period } = insight;
     const label = periodLabel(period);
+    const display = getEmotion(emotion);
     if (tag) {
       return (
         <>
           {label} ты чаще писал про <strong>{TAG_ACC[tag] ?? tag}</strong> — и в совновном это была{' '}
-          <strong className={`color-${emotion}`}>{emotion}</strong>. {recommendation}
+          <strong style={{ color: display.ink }}>{display.label}</strong>. {recommendation}
         </>
       );
     }
     return (
       <>
         {label} чаще всего это была{' '}
-        <strong className={`color-${emotion}`}>{emotion}</strong>. {recommendation}
+        <strong style={{ color: display.ink }}>{display.label}</strong>. {recommendation}
       </>
     );
   };

@@ -3,6 +3,7 @@ import { Link, useLocation, useMatch } from 'react-router';
 import { useLoginMutation, useRegisterMutation } from '../../shared/api/auth/authApi';
 import { nextPageSearch, readNextPage } from '../../shared/helpers/authRedirect';
 import { getApiErrorMessage } from '../../shared/helpers/errors';
+import { Button } from '../../components/ui';
 import styles from './Auth.module.css';
 
 const GENDERS = ['', 'Мужской', 'Женский', 'Другой'];
@@ -101,9 +102,9 @@ export default function Auth() {
             </div>
           )}
 
-          <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
+          <Button className={styles.submit} type="submit" disabled={loading}>
             {loading ? 'Загрузка...' : !isSignup ? 'Войти' : 'Зарегистрироваться'}
-          </button>
+          </Button>
 
           <div style={{ textAlign: 'center' }}>
             {!isSignup ? (

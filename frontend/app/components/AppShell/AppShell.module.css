@@ -63,8 +63,7 @@
 }
 
 .navTabs a:hover { color: var(--accent-deep); }
-.navTabs a[aria-current="page"],
-.headerRight .signUp {
+.navTabs a[aria-current="page"] {
   background: var(--accent);
   color: #fff;
 }
@@ -74,10 +73,6 @@
   justify-content: flex-end;
   gap: 10px;
 }
-
-.signIn,
-.signUp { padding: 12px 20px; }
-.signIn { color: var(--fg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
 
 .profileLink,
 .menuButton {

@@ -7,7 +7,9 @@ import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import { applyTheme } from '../../../../shared/helpers/theme';
 import { ym } from '../../../../shared/helpers/ym';
 import { isEmotionalUI } from '../../../../shared/helpers/variant';
-import type { Emotion } from '../../../../shared/helpers/emotions';
+import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
+import type { CSSProperties } from 'react';
+import { Button, Card, Chip, EmotionChip } from '../../../../components/ui';
 import styles from './NewEntryForm.module.css';
 
 const DEFAULT_PLACEHOLDER = 'Что произошло сегодня? Опишите ситуацию и мысли...';
@@ -82,7 +84,7 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
       </div>
 
       <div className={styles.entryCol}>
-        <div className={`card ${styles.entryCard}`} style={{ padding: 0 }}>
+        <Card className={styles.entryCard} style={{ padding: 0 }}>
           <div className={styles.entryCardInner}>
             <div className={styles.sectionTitle}>Новая запись</div>
             <form onSubmit={submit} className={styles.formGroup} style={{ gap: 10 }}>
@@ -96,33 +98,28 @@ export default function NewEntryForm({ onEntryCreated }: NewEntryFormProps) {
               />
               <div className={styles.tagsRow}>
                 {allTags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={`${styles.tagChip} ${selectedTags.includes(tag) ? styles.tagChipSelected : ''}`}
-                    onClick={() => toggleTag(tag)}
-                  >
+                  <Chip key={tag} pressed={selectedTags.includes(tag)} onClick={() => toggleTag(tag)}>
                     {tag}
-                  </button>
+                  </Chip>
                 ))}
               </div>
               {error && <p className="error">{error}</p>}
-              <button className="btn btn-primary btn-center" type="submit" disabled={isLoading || !text.trim()}>
+              <Button className={styles.submit} type="submit" disabled={isLoading || !text.trim()}>
                 {isLoading ? 'Анализирую...' : 'Добавить'}
-              </button>
+              </Button>
             </form>
           </div>
 
           {result && (
             <div
               className={`entry-emotion-band band-${result.emotion}`}
-              style={{ margin: '14px 0 0' }}
+              style={{ margin: '14px 0 0', '--band-color': getEmotion(result.emotion).color } as CSSProperties}
             >
-              <span className={`emotion-badge badge-${result.emotion}`}>{result.emotion}</span>
+              <EmotionChip emotion={result.emotion} />
               <span className="entry-recommendation ym-hide-content">{result.recommendation}</span>
             </div>
           )}
-        </div>
+        </Card>
       </div>
     </div>
   );

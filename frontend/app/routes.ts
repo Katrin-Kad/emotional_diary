@@ -3,6 +3,7 @@ import { type RouteConfig, index, layout, route } from '@react-router/dev/routes
 const placeholder = 'routes/PlaceholderPage.tsx';
 
 export default [
+  ...(process.env.NODE_ENV === 'development' ? [route('dev/ui', 'routes/UiGallery.tsx')] : []),
   layout('routes/SessionLayout.tsx', [
     layout('components/AppShell/AppShell.tsx', [
       index('routes/Home.tsx'),

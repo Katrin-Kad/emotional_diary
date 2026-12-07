@@ -103,9 +103,18 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
     }
   });
 
+  await t.test('uses the shared palette and texts for the API emotion definitions', async () => {
+    const { EMOTIONS } = await import('../../frontend/app/shared/helpers/emotions.js');
+    const apiEmotions = await require('../src/db/emotions');
+    assert.deepEqual(
+      apiEmotions.map(({ name, color, empathy, placeholder }) => ({ id: name, color, empathy, placeholder })),
+      EMOTIONS.map(({ id, color, empathy, placeholder }) => ({ id, color, empathy, placeholder })),
+    );
+  });
+
   await t.test('missing graph reactions use the shared emotion data', async () => {
     const { getUiReaction } = require('../src/services/knowledgeBase');
-    const emotions = require('../src/db/emotions');
+    const emotions = await require('../src/db/emotions');
     const callCount = closeSession.mock.callCount();
 
     for (const [requested, expected] of [['несуществующая', 'нейтральный'], ['грусть', 'грусть']]) {

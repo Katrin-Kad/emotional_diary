@@ -1,0 +1,158 @@
+.button,
+.chip,
+.emotion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: var(--r-pill);
+  font-family: var(--f-ui);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.button {
+  padding: 12px 20px;
+  font-size: 15px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.primary { color: #fff; background: var(--ui-accent); }
+.secondary,
+.small { color: var(--fg); background: var(--panel); box-shadow: inset 0 0 0 1px var(--line); }
+.small { padding: 8px 14px; font-size: 14px; }
+.button:hover:enabled { filter: brightness(.94); }
+.button:disabled, .chip:disabled { opacity: .5; cursor: not-allowed; }
+
+.chip {
+  padding: 6px 12px;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--line) 55%, var(--panel));
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.chip[aria-pressed="true"] { color: #fff; background: var(--ui-accent); }
+
+.emotion {
+  border: 1px solid transparent;
+  white-space: nowrap;
+  padding: 4px 10px;
+  color: var(--chip-ink);
+  background: color-mix(in srgb, var(--chip-color) 25%, var(--panel));
+  font-size: 13px;
+  flex: none;
+}
+
+button.emotion { cursor: pointer; }
+.emotion[data-selected="true"] { border-color: var(--chip-ink); }
+.emotion[data-inferred="true"] { border: 1px dashed var(--chip-ink); }
+.emotionDot { width: 7px; height: 7px; border-radius: 50%; background: var(--chip-color); }
+
+.card,
+.bubble {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-card);
+  border-radius: var(--r-card);
+  padding: 20px 24px;
+}
+
+.bubble { position: relative; }
+.bubble::before {
+  content: '';
+  position: absolute;
+  top: 24px;
+  left: -7px;
+  width: 12px;
+  height: 12px;
+  transform: rotate(45deg);
+  border-left: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+
+.field { display: grid; gap: 4px; }
+.field > label { margin: 0; color: var(--fg); font-weight: 500; }
+.field :is(input,textarea) {
+  border: 1px solid var(--line);
+  border-radius: var(--r-field);
+  background: var(--bg);
+  color: var(--fg);
+  padding: 11px 14px;
+  font: inherit;
+  width: 100%;
+  min-width: 0;
+}
+.field [aria-invalid="true"] { border-color: #b42318; }
+
+.segments {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  padding: 4px;
+  min-width: 0;
+}
+
+.segments label, .toggle, .radioCard { position: relative; margin: 0; cursor: pointer; }
+.segments label span {
+  display: inline-block;
+  padding: 7px 12px;
+  border-radius: var(--r-pill);
+  color: var(--fg);
+}
+
+.segments input:checked + span {
+  background: var(--panel);
+  box-shadow: var(--shadow-card);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.toggle { display: inline-flex; gap: 10px; align-items: center; color: var(--fg); min-height: 44px; }
+.track { width: 42px; height: 24px; padding: 3px; border-radius: var(--r-pill); background: var(--muted); }
+.track::before { content: ''; display: block; width: 18px; height: 18px; background: var(--panel); border-radius: 50%; }
+.toggle input:checked + .track { background: var(--ui-accent); }
+.toggle input:checked + .track::before { transform: translateX(18px); }
+
+.radioCard { display: block; }
+.radioBody {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: var(--r-field);
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--fg);
+}
+.radioCard input:checked + .radioBody { border-color: var(--accent); background: var(--accent-soft); }
+.description { color: var(--muted); }
+
+.button:focus-visible,
+.chip:focus-visible,
+.emotion:focus-visible,
+.field :is(input,textarea):focus-visible,
+.segments input:focus-visible + span,
+.toggle input:focus-visible + .track,
+.radioCard input:focus-visible + .radioBody {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 3px;
+}
+:is(.segments,.toggle,.radioCard) input:disabled + span { opacity: .55; cursor: not-allowed; }
+
+.hidden,
+.segments input,
+.toggle input,
+.radioCard input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

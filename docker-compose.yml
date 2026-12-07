@@ -43,7 +43,9 @@ services:
       start_period: 180s
 
   node-api:
-    build: ./node-api
+    build:
+      context: .
+      dockerfile: node-api/Dockerfile
     environment:
       PORT: 3000
       NODE_ENV: production

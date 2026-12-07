@@ -2,7 +2,7 @@ const db = require('../db');
 const { ENTRY_DAY, TODAY } = require('../db/localDay');
 const knowledgeBase = require('../services/knowledgeBase');
 
-const EMOTIONS = ['нейтральный', 'счастье', 'грусть', 'энтузиазм', 'страх', 'гнев', 'отвращение'];
+const emotions = require('../db/emotions');
 const TAGS = ['учёба', 'работа', 'отношения', 'здоровье', 'друзья', 'семья', 'отдых'];
 
 exports.getSummary = async (req, res) => {
@@ -61,7 +61,7 @@ exports.getEmotionStats = async (req, res) => {
     query += ' GROUP BY e.emotion';
 
     const result = await db.query(query, params);
-    const stats = Object.fromEntries(EMOTIONS.map((e) => [e, 0]));
+    const stats = Object.fromEntries((await emotions).map(({ name }) => [name, 0]));
     for (const row of result.rows) {
       if (Object.prototype.hasOwnProperty.call(stats, row.emotion)) {
         stats[row.emotion] = parseInt(row.count);

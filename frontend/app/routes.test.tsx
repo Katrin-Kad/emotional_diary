@@ -134,3 +134,8 @@ test('opens the footer links for project and contact information', async () => {
   await userEvent.click(within(footer).getByRole('link', { name: 'Контакты' }));
   expect(await screen.findByRole('heading', { name: 'Контакты' })).toBeTruthy();
 });
+
+test('does not register the component gallery outside development', async () => {
+  await openPage('/dev/ui');
+  expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy();
+});

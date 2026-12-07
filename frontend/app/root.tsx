@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Links, Meta, Outlet, Scripts, ScrollRestoration, useLocation } from 'react-router';
 import { Provider } from 'react-redux';
 import { store } from './shared/store';
+import type { CSSProperties } from 'react';
+import { emotionCssVariables } from './shared/helpers/emotions';
 import { VARIANT } from './shared/helpers/variant';
 import { initMetrica, ym } from './shared/helpers/ym';
 import './styles/tokens.css';
@@ -15,7 +17,7 @@ import './app.css';
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="ru">
+    <html lang="ru" style={emotionCssVariables as CSSProperties}>
       <head>
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />

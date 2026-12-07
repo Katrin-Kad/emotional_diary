@@ -1,7 +1,5 @@
 const driver = require('../db/neo4j');
-const EMOTIONS = require('../db/emotions');
-
-const neutralEmotion = EMOTIONS.find(({ name }) => name === 'нейтральный');
+const emotions = require('../db/emotions');
 
 exports.getRecommendation = async (emotion, tag) => {
   const session = driver.session();
@@ -113,6 +111,7 @@ exports.getUiReaction = async (emotion) => {
   } finally {
     await session.close();
   }
-  const { color, animation, placeholder } = EMOTIONS.find(({ name }) => name === emotion) ?? neutralEmotion;
+  const entries = await emotions;
+  const { color, animation, placeholder } = entries.find(({ name }) => name === emotion) ?? entries[0];
   return { color, animation, placeholder };
 };
