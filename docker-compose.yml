@@ -33,6 +33,7 @@ services:
     build: ./nlp-service
     environment:
       HF_TOKEN: ${HF_TOKEN}
+      NLP_BACKEND: ${NLP_BACKEND:-aniemore}
     expose:
       - "8000"
     healthcheck:
