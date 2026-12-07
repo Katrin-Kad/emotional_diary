@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Ghost from '../../components/Ghost/Ghost';
 import { preloadGhostReactions } from '../../components/Ghost/ghostAssets';
 import NewEntryForm from './widgets/NewEntryForm/NewEntryForm';
@@ -6,10 +6,14 @@ import EntriesList from './widgets/EntriesList/EntriesList';
 import EntryDetail from './widgets/EntryDetail/EntryDetail';
 import DiaryWeek from './widgets/DiaryWeek';
 import DiaryAside from './widgets/DiaryAside';
+import GhostDialog from './widgets/GhostDialog/GhostDialog';
+import ReactionTint from './widgets/GhostDialog/ReactionTint';
+import { useGhostDialog } from './widgets/GhostDialog/useGhostDialog';
 import { displayTime, greeting } from './diaryDates';
 import { localDate } from '../../shared/helpers/date';
 import { useAppSelector } from '../../shared/store/hooks';
-import { useGetEntriesQuery, type Entry } from '../../shared/api/entries/entriesApi';
+import { useGetEntriesQuery, type CreateEntryRequest, type Entry } from '../../shared/api/entries/entriesApi';
+import { getEmotion } from '../../shared/helpers/emotions';
 import styles from './Diary.module.css';
 
 export default function Diary() {
@@ -21,6 +25,18 @@ export default function Diary() {
   const [selection, setSelection] = useState<{ entry: Entry; refine: boolean } | null>(null);
   const { data: latest } = useGetEntriesQuery({ limit: 1, withEmotion: true });
   const selectedDate = date === undefined ? today : date;
+  const [draft, setDraft] = useState<CreateEntryRequest>({ text: '', tag: null });
+  const greetingElement = useRef<HTMLElement>(null);
+  const flow = useGhostDialog(() => {
+    setDraft({ text: '', tag: null });
+    showToday();
+  });
+  const { dialog } = flow;
+  const step = dialog?.step;
+  const effect = dialog?.step === 'react' ? dialog.effect : null;
+  const lastEmotion = latest?.data[0]?.emotion;
+  const placeholder = dialog?.step === 'react' ? dialog.placeholder
+    : lastEmotion ? getEmotion(lastEmotion).placeholder : undefined;
 
   useEffect(preloadGhostReactions, []);
 
@@ -29,9 +45,21 @@ export default function Diary() {
     return () => clearInterval(timer);
   }, []);
 
+  useEffect(() => {
+    if (step === 'think' && window.matchMedia?.('(max-width: 620px)').matches) {
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      greetingElement.current?.scrollIntoView?.({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+    }
+  }, [step]);
+
   function showToday() {
     setDate(undefined);
     setWeekEnd(undefined);
+  }
+
+  function closeDialog() {
+    flow.close();
+    document.getElementById('diary-entry-text')?.focus({ preventScroll: true });
   }
 
   if (selection) {
@@ -39,22 +67,36 @@ export default function Diary() {
   }
 
   return (
-    <div className={styles.diary}>
-      <section className={styles.greeting} aria-labelledby="diary-greeting">
-        <div className={styles.greetingGhost}><Ghost size={116} state="idle" /></div>
-        <div>
+    <div className={styles.diary} data-dialog={step}>
+      {effect && dialog?.step === 'react' && (
+        <ReactionTint key={effect.startedAt} emotion={dialog.emotion} x={effect.point.x} y={effect.point.y} startedAt={effect.startedAt} />
+      )}
+      <section className={styles.greeting} aria-label="Призрак" ref={greetingElement}>
+        <div className={styles.greetingGhost}>
+          <Ghost size={116} state={effect ? 'react' : step === 'think' ? 'think' : 'idle'}
+            emotion={dialog?.step === 'react' ? dialog.emotion : undefined} reactionId={effect?.startedAt} />
+        </div>
+        {dialog ? (
+          <GhostDialog dialog={dialog} send={flow.send} showPicker={flow.showPicker} back={flow.back}
+            retry={flow.retry} close={closeDialog} />
+        ) : <div>
           <h1 id="diary-greeting">{greeting(now, timezone)}</h1>
           <p>Как прошёл день? Запиши пару слов — Аффекта определит эмоцию.</p>
-        </div>
+        </div>}
       </section>
       <DiaryWeek end={weekEnd ?? today} today={today} selected={selectedDate} onMove={setWeekEnd} onSelect={setDate} />
       <div className={styles.form}>
-        <NewEntryForm time={displayTime(now, timezone)} lastEmotion={latest?.data[0]?.emotion ?? null} onEntryCreated={showToday} />
+        <NewEntryForm time={displayTime(now, timezone)} placeholder={placeholder} draft={draft} waiting={flow.waiting}
+          error={flow.error} onDraftChange={setDraft} onSubmit={flow.submit} />
       </div>
       <div className={styles.entries}>
         <EntriesList key={selectedDate ?? 'all'} date={selectedDate} today={today}
           timezone={timezone} onShowAll={() => setDate(null)} onShowToday={showToday}
-          onSelect={(entry, refine) => setSelection({ entry, refine })} />
+          onSelect={(entry, refine) => {
+            if (flow.waiting) return;
+            flow.close();
+            setSelection({ entry, refine });
+          }} />
       </div>
       <DiaryAside />
     </div>

@@ -5,7 +5,8 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { baseApi } from '../../shared/api/baseApi';
-import type { Entry } from '../../shared/api/entries/entriesApi';
+import type { CreateEntryResult, Entry } from '../../shared/api/entries/entriesApi';
+import { getEmotion } from '../../shared/helpers/emotions';
 import { localDate } from '../../shared/helpers/date';
 import auth, { setSession } from '../../shared/store/auth/authSlice';
 import Diary from './Diary';
@@ -15,7 +16,19 @@ const timezone = 'Europe/Moscow';
 const today = localDate(timezone);
 const originalRequest = Request;
 
-function installApi(initialEntries: Entry[] = [], failFirstConfirmation = false) {
+function installApi(initialEntries: Entry[] = [], {
+  failFirstConfirmation = false,
+  guess = 'грусть',
+  needsChoice = false,
+  beforeCreated,
+  beforeConfirmed,
+}: {
+  failFirstConfirmation?: boolean;
+  guess?: CreateEntryResult['guess'];
+  needsChoice?: boolean;
+  beforeCreated?: Promise<void>;
+  beforeConfirmed?: Promise<void>;
+} = {}) {
   const entries = [...initialEntries];
   const writes: { method: string; path: string; body: Record<string, unknown> }[] = [];
   let pending: Entry | undefined;
@@ -34,7 +47,7 @@ function installApi(initialEntries: Entry[] = [], failFirstConfirmation = false)
         const date = shiftDay(end, index - 6);
         const emotions = entries.filter((entry) => localDate(timezone, new Date(entry.createdAt)) === date)
           .map(({ emotion }) => emotion).filter(Boolean);
-        return { date, emotions, today: date === today };
+        return { date, emotions: [...new Set(emotions)], today: date === today };
       }));
     }
     if (request.method === 'GET' && url.pathname === '/entries') {
@@ -49,15 +62,20 @@ function installApi(initialEntries: Entry[] = [], failFirstConfirmation = false)
     const body = await request.json() as { text?: string; tag?: string; emotion?: Entry['emotion']; confirm?: Entry['confirm'] };
     writes.push({ method: request.method, path: url.pathname, body });
     if (request.method === 'POST' && url.pathname === '/entries') {
-      pending = makeEntry(8, body.text ?? '', 'грусть', 'later', new Date(), body.tag ? [body.tag] : []);
-      return Response.json({ id: 8, guess: 'грусть', confidence: 0.9, top3: [], alarm: false, needsChoice: false }, { status: 201 });
+      await beforeCreated;
+      pending = makeEntry(8, body.text ?? '', guess, null, new Date(), body.tag ? [body.tag] : []);
+      const top3 = guess ? [{ emotion: 'грусть', score: 0.45 }, { emotion: 'страх', score: 0.35 }, { emotion: 'гнев', score: 0.2 }] : [];
+      return Response.json({ id: 8, guess, confidence: guess ? needsChoice ? 0.45 : 0.9 : null, top3, alarm: false, needsChoice }, { status: 201 });
     }
     if (request.method === 'PATCH' && url.pathname.endsWith('/confirm')) {
+      await beforeConfirmed;
       if (failFirstConfirmation) {
         failFirstConfirmation = false;
         return Response.json({ error: 'Ошибка соединения' }, { status: 503 });
       }
       if (pending) {
+        pending.emotion = body.emotion ?? pending.emotion;
+        pending.confirm = body.confirm ?? null;
         entries.unshift(pending);
         pending = undefined;
       } else {
@@ -67,7 +85,8 @@ function installApi(initialEntries: Entry[] = [], failFirstConfirmation = false)
           entry.confirm = body.confirm ?? null;
         }
       }
-      return Response.json({ empathy: null, placeholder: null });
+      const emotion = body.emotion ? getEmotion(body.emotion) : null;
+      return Response.json({ empathy: emotion?.empathy ?? null, placeholder: emotion?.placeholder ?? null });
     }
     throw new Error(`Unexpected request ${request.method} ${url.pathname}`);
   });
@@ -96,7 +115,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test('saves one tag, hides diary text from recordings, and keeps the new placeholder after reopening', async () => {
+test('asks before confirming the guess, preserves the placeholder and masks the quote and record', async () => {
   const writes = installApi();
   const user = userEvent.setup();
   const close = openDiary();
@@ -115,11 +134,17 @@ test('saves one tag, hides diary text from recordings, and keeps the new placeho
   await user.type(field, 'Синтетическая запись');
   await user.click(screen.getByRole('button', { name: 'Сохранить запись' }));
 
+  expect((await screen.findByText('«Синтетическая запись»')).classList.contains('ym-hide-content')).toBe(true);
+  expect((field as HTMLTextAreaElement).disabled).toBe(true);
+  expect(document.querySelector('[data-diary-tint]')).toBeNull();
+  expect(screen.queryByText('Синтетическая запись')).toBeNull();
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+
   expect((await screen.findByText('Синтетическая запись')).classList.contains('ym-hide-content')).toBe(true);
-  expect(screen.getByText('Определено автоматически', { exact: false })).toBeTruthy();
+  expect(await screen.findByText('Понимаю. Грусти тоже нужно место.')).toBeTruthy();
   expect(writes).toEqual([
     { method: 'POST', path: '/entries', body: { text: 'Синтетическая запись', tag: 'работа' } },
-    { method: 'PATCH', path: '/entries/8/confirm', body: { confirm: 'later' } },
+    { method: 'PATCH', path: '/entries/8/confirm', body: { confirm: 'yes', emotion: 'грусть' } },
   ]);
   const updatedPlaceholder = 'Грусти тоже нужно место. Что ещё на душе?';
   await screen.findByPlaceholderText(updatedPlaceholder);
@@ -130,17 +155,100 @@ test('saves one tag, hides diary text from recordings, and keeps the new placeho
 });
 
 test('retries confirmation with the same id when the second request fails', async () => {
-  const writes = installApi([], true);
+  const writes = installApi([], { failFirstConfirmation: true });
   const user = userEvent.setup();
   const close = openDiary();
   await user.type(screen.getByRole('textbox', { name: 'Текст записи' }), 'Повтор сохранения');
   await user.click(screen.getByRole('button', { name: 'Сохранить запись' }));
-  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Ошибка соединения');
-  await user.click(screen.getByRole('button', { name: 'Повторить сохранение' }));
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+  expect(await screen.findByRole('alert')).toHaveProperty('textContent', 'Не получилось сохранить, попробуй ещё раз');
+  expect(document.querySelector('[data-diary-tint]')).toBeNull();
+  expect(screen.queryByText('Повтор сохранения')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Повторить' }));
   expect(await screen.findByText('Повтор сохранения')).toBeTruthy();
   expect(writes.map(({ method, path }) => [method, path])).toEqual([
     ['POST', '/entries'], ['PATCH', '/entries/8/confirm'], ['PATCH', '/entries/8/confirm'],
   ]);
+  expect(writes[1].body).toEqual(writes[2].body);
+  close();
+});
+
+const fillDraft = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.type(screen.getByRole('textbox', { name: 'Текст записи' }), 'Синтетический ответ');
+  await user.click(screen.getByRole('button', { name: 'Сохранить запись' }));
+};
+
+test('keeps the form locked and delays the effect until the server confirms the chosen emotion', async () => {
+  let releaseCreate = () => {};
+  let releaseConfirm = () => {};
+  const beforeCreated = new Promise<void>((resolve) => { releaseCreate = resolve; });
+  const beforeConfirmed = new Promise<void>((resolve) => { releaseConfirm = resolve; });
+  const writes = installApi([], { beforeCreated, beforeConfirmed });
+  const user = userEvent.setup();
+  const close = openDiary();
+  await fillDraft(user);
+  expect(await screen.findByText('Читаю запись…')).toBeTruthy();
+  expect(document.querySelector('[data-ghost-state="think"]')).toBeTruthy();
+  expect((screen.getByRole('button', { name: 'Сохранить запись' }) as HTMLButtonElement).disabled).toBe(true);
+  expect(document.querySelector('[data-diary-tint]')).toBeNull();
+  releaseCreate();
+  await user.click(await screen.findByRole('button', { name: 'Нет, другое' }));
+  await screen.findByText('Какая эмоция ближе?');
+  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await user.click(await screen.findByRole('button', { name: 'Нет, другое' }));
+  await user.click(screen.getByRole('button', { name: 'Счастье' }));
+  expect(await screen.findByText('Сохраняю…')).toBeTruthy();
+  expect(document.querySelector('[data-ghost-state="react"]')).toBeNull();
+  expect(document.querySelector('[data-diary-tint]')).toBeNull();
+  expect(screen.queryByText('Синтетический ответ')).toBeNull();
+  releaseConfirm();
+  expect(await screen.findByText('Как здорово! Пусть такого будет больше.')).toBeTruthy();
+  expect(document.querySelector('[data-ghost-state="react"]')).toBeTruthy();
+  expect(writes[1].body).toEqual({ confirm: 'own', emotion: 'счастье' });
+  const tint = document.querySelector('[data-diary-tint]');
+  expect(tint).toBeTruthy();
+  const start = tint?.getAttribute('style');
+  await user.click(screen.getByRole('button', { name: 'Все записи' }));
+  expect(document.querySelector('[data-diary-tint]')).toBe(tint);
+  expect(tint?.getAttribute('style')).toBe(start);
+  close();
+});
+
+test('uses the server alternatives when confidence is low and offers all emotions separately', async () => {
+  const writes = installApi([], { needsChoice: true });
+  const user = userEvent.setup();
+  const close = openDiary();
+  await fillDraft(user);
+  await screen.findByText('Не уверен, что понял. Что ближе?');
+  expect(screen.queryByRole('button', { name: 'Счастье' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Другое…' }));
+  expect(screen.getByRole('button', { name: 'Счастье' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Назад' }));
+  await user.click(screen.getByRole('button', { name: 'Страх' }));
+  expect(await screen.findByText('Похоже, тревожно. Давай по шагам.')).toBeTruthy();
+  expect(writes[1].body).toEqual({ confirm: 'own', emotion: 'страх' });
+  close();
+});
+
+test.each(['грусть', null] as const)('can answer later with guess %s and no effect', async (guess) => {
+  const writes = installApi([], { guess });
+  const user = userEvent.setup();
+  const close = openDiary();
+  await fillDraft(user);
+  if (!guess) {
+    await screen.findByText('Не уверен, что понял. Что ближе?');
+    expect(screen.getByRole('button', { name: 'Отвращение' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Нейтрально' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Другое…' })).toBeNull();
+  }
+  await user.click(await screen.findByRole('button', { name: 'Ответить позже' }));
+  expect(await screen.findByText('Хорошо, вернёмся позже.')).toBeTruthy();
+  expect(await screen.findByText('Синтетический ответ')).toBeTruthy();
+  expect(writes[1].body).toEqual({ confirm: 'later' });
+  expect(document.querySelector('[data-diary-tint]')).toBeNull();
+  expect(document.querySelector('[data-ghost-state="react"]')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Понятно' }));
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Текст записи' }));
   close();
 });
 

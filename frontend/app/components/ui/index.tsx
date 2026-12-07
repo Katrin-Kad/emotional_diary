@@ -1,4 +1,4 @@
-import { useId, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type ReactNode, type TextareaHTMLAttributes } from 'react';
+import { useId, type ButtonHTMLAttributes, type CSSProperties, type HTMLAttributes, type InputHTMLAttributes, type MouseEventHandler, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { getEmotion, type Emotion } from '../../shared/helpers/emotions';
 import styles from './ui.module.css';
 
@@ -20,7 +20,7 @@ export function EmotionChip({ emotion, inferred = false, selected = false, onCli
   emotion: Emotion;
   inferred?: boolean;
   selected?: boolean;
-  onClick?: () => void;
+  onClick?: MouseEventHandler<HTMLButtonElement>;
 }) {
   const { label, color, ink } = getEmotion(emotion);
   const props = {

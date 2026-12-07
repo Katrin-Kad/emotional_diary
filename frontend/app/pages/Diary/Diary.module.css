@@ -15,6 +15,11 @@
   text-wrap: pretty;
 }
 
+.diary[data-dialog] .greeting {
+  align-items: flex-end;
+  scroll-margin-top: 16px;
+}
+
 .greeting h1 {
   font-size: clamp(25px, 3.2vw, 42px);
   letter-spacing: -.035em;
@@ -205,6 +210,8 @@
   .form { grid-area: form; }
   .entries { grid-area: entries; }
   .aside { grid-area: aside; margin-top: 40px; }
+  .diary[data-dialog] { grid-template-rows: minmax(110px, auto) auto auto; }
+  .diary[data-dialog] .aside { margin-top: 0; }
 }
 
 @media (max-width: 620px) {
