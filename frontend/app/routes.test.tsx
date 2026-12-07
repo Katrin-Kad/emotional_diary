@@ -10,7 +10,7 @@ import { store } from './shared/store';
 import { setSession } from './shared/store/auth/authSlice';
 
 const modules = import.meta.glob<{ default: React.ComponentType }>(
-  ['./routes/*.tsx', './pages/{Auth,Diary,Profile,Stats}/*.tsx', './components/AppShell/AppShell.tsx'],
+  ['./routes/*.tsx', './pages/{Auth,Diary,Profile,Stats}/*.tsx', '!./pages/**/*.test.tsx', './components/AppShell/AppShell.tsx'],
   { eager: true },
 );
 

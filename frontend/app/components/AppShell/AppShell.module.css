@@ -5,6 +5,8 @@
   min-height: 100dvh;
 }
 
+.memberShell:has([data-diary-tint]) { isolation: isolate; }
+
 .header {
   padding-top: env(safe-area-inset-top, 0px);
 }

@@ -1,0 +1,97 @@
+import { useEffect, useRef, type MouseEvent } from 'react';
+import { IconCheck } from '@tabler/icons-react';
+import { Button, Bubble, Chip, EmotionChip } from '../../../../components/ui';
+import { EMOTIONS } from '../../../../shared/helpers/emotions';
+import type { Answer, Dialog } from './useGhostDialog';
+import styles from './GhostDialog.module.css';
+
+export default function GhostDialog({ dialog, send, showPicker, back, retry, close }: {
+  dialog: Dialog;
+  send: (answer: Answer, point: { x: number; y: number }) => void;
+  showPicker: () => void;
+  back: () => void;
+  retry: () => void;
+  close: () => void;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const prompt = dialog.step === 'ask' || dialog.step === 'low' || dialog.step === 'pick' ? dialog : null;
+  const failed = prompt?.attempt?.failed === true;
+  const sending = Boolean(prompt?.attempt && !failed);
+  const retryButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (failed) retryButton.current?.focus({ preventScroll: true });
+    else heading.current?.focus({ preventScroll: true });
+  }, [dialog.step, failed]);
+
+  function answer(event: MouseEvent<HTMLButtonElement>, value: Answer) {
+    if (event.detail > 0) {
+      send(value, { x: event.clientX, y: event.clientY });
+    } else {
+      const rect = event.currentTarget.getBoundingClientRect();
+      send(value, { x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 });
+    }
+  }
+
+  const guess = prompt?.entry.guess;
+  const allEmotions = dialog.step === 'pick' || !guess;
+  const options = allEmotions ? EMOTIONS.map(({ id }) => id) : prompt?.entry.top3.map(({ emotion }) => emotion) ?? [];
+  const title = dialog.step === 'think' ? 'Читаю запись…'
+    : dialog.step === 'later' ? 'Хорошо, вернёмся позже.'
+    : dialog.step === 'react' ? dialog.empathy
+    : dialog.step === 'ask' ? 'Похоже на'
+    : dialog.step === 'pick' ? 'Какая эмоция ближе?'
+    : 'Не уверен, что понял. Что ближе?';
+
+  return (
+    <Bubble className={styles.bubble} data-dialog-step={dialog.step}>
+      {'text' in dialog && <p className={`${styles.quote} ym-hide-content`}>«{dialog.text}»</p>}
+      <h2 className={styles.title} ref={heading} tabIndex={-1}>
+        {dialog.step === 'think' && <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>}
+        {title}
+        {dialog.step === 'ask' && guess && <EmotionChip emotion={guess} />}
+      </h2>
+      {dialog.step === 'ask' && <p>Я правильно понял?</p>}
+      {prompt && (
+        <>
+          <fieldset className={styles.actions} disabled={Boolean(prompt.attempt)}>
+            {dialog.step === 'ask' && guess ? (
+              <>
+                <Button onClick={(event) => answer(event, { confirm: 'yes', emotion: guess })}>
+                  <IconCheck size={16} aria-hidden="true" /> Да
+                </Button>
+                <Button variant="secondary" onClick={showPicker}>Нет, другое</Button>
+              </>
+            ) : (
+              <>
+                {options.map((emotion) => (
+                  <EmotionChip key={emotion} emotion={emotion}
+                    inferred={dialog.step === 'pick' && prompt.previous === 'ask' && emotion === guess}
+                    onClick={(event) => answer(event, { confirm: 'own', emotion })} />
+                ))}
+                {!allEmotions && <Chip onClick={showPicker}>Другое…</Chip>}
+              </>
+            )}
+          </fieldset>
+          <div className={styles.navigation}>
+            {dialog.step === 'pick' && <button type="button" disabled={Boolean(prompt.attempt)} onClick={back}>Назад</button>}
+            <button type="button" disabled={Boolean(prompt.attempt)} onClick={(event) => answer(event, { confirm: 'later' })}>
+              Ответить позже
+            </button>
+          </div>
+          {sending && <p role="status">Сохраняю…</p>}
+          {failed && <>
+            <p className={styles.error} role="alert">Не получилось сохранить, попробуй ещё раз</p>
+            <button type="button" className={styles.retry} ref={retryButton} onClick={retry}>Повторить</button>
+          </>}
+        </>
+      )}
+      {dialog.step === 'later' && dialog.guess && (
+        <p>Пока отметил как <EmotionChip emotion={dialog.guess} /> — поправить можно в самой записи.</p>
+      )}
+      {(dialog.step === 'later' || dialog.step === 'react') && (
+        <Button className={styles.close} variant="secondary" onClick={close}>{dialog.step === 'later' ? 'Понятно' : 'Закрыть'}</Button>
+      )}
+    </Bubble>
+  );
+}
