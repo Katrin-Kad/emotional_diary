@@ -95,7 +95,10 @@ const options = {
           summary: 'Analyze emotion in text',
           security: [{ cookieAuth: [] }],
           requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['text'], properties: { text: { type: 'string' } } } } } },
-          responses: { 200: { description: 'Emotion and score' } },
+          responses: {
+            200: { description: 'Top emotion, legacy score, normalized scores for seven emotions, top three ranked emotions, and model name' },
+            503: { description: 'NLP service unavailable' },
+          },
         },
       },
       '/tags': {

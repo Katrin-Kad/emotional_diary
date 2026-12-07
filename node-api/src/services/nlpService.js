@@ -1,8 +1,15 @@
 const axios = require('axios');
 
 const NLP_URL = process.env.NLP_SERVICE_URL || 'http://localhost:8000';
+const NLP_DEADLINE_MS = 9_500;
 
 exports.analyzeEmotion = async (text) => {
-  const response = await axios.post(`${NLP_URL}/analyze`, { text }, { timeout: 30000 });
-  return response.data;
+  try {
+    const response = await axios.post(`${NLP_URL}/analyze`, { text }, {
+      signal: AbortSignal.timeout(NLP_DEADLINE_MS),
+    });
+    return response.data;
+  } catch {
+    throw new Error('NLP service unavailable');
+  }
 };
