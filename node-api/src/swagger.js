@@ -87,6 +87,7 @@ const options = {
             { name: 'page', in: 'query', schema: { type: 'integer', default: 1 } },
             { name: 'limit', in: 'query', schema: { type: 'integer', default: 10 } },
             { name: 'date', in: 'query', schema: { type: 'string', format: 'date' } },
+            { name: 'withEmotion', in: 'query', description: 'Only entries with a known final emotion', schema: { type: 'boolean' } },
           ],
           responses: { 200: { description: 'Paginated entries list' } },
         },
@@ -152,6 +153,32 @@ const options = {
             },
             400: { description: 'Invalid confirmation or emotion' },
             404: { description: 'Entry does not belong to this user or does not exist' },
+          },
+        },
+      },
+      '/stats/week': {
+        get: {
+          tags: ['Stats'],
+          summary: 'Seven diary days with their three most frequent final emotions',
+          security: [{ cookieAuth: [] }],
+          parameters: [{
+            name: 'end', in: 'query',
+            description: 'Last day of the range. Defaults to today in the user timezone.',
+            schema: { type: 'string', format: 'date' },
+          }],
+          responses: {
+            200: {
+              description: 'Seven days in chronological order',
+              content: { 'application/json': { schema: {
+                type: 'array',
+                items: { type: 'object', properties: {
+                  date: { type: 'string', format: 'date' },
+                  emotions: { type: 'array', maxItems: 3, items: { type: 'string' } },
+                  today: { type: 'boolean' },
+                } },
+              } } },
+            },
+            400: { description: 'Invalid end date' },
           },
         },
       },

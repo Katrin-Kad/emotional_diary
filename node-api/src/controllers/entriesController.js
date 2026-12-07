@@ -129,14 +129,15 @@ exports.getEntries = async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
   const offset = (page - 1) * limit;
-  const { date } = req.query;
+  const { date, withEmotion } = req.query;
+  const emotionFilter = withEmotion === 'true' ? ' AND e.emotion_final IS NOT NULL' : '';
 
   try {
     const params = date ? [userId, date] : [userId];
     const { rows: [summary] } = await db.query(
       `SELECT u.timezone, COUNT(e.id) AS count
        FROM users u
-       LEFT JOIN entries e ON e.user_id = u.id AND e.status = 'done'${date ? ` AND ${ENTRY_DAY} = $2` : ''}
+       LEFT JOIN entries e ON e.user_id = u.id AND e.status = 'done'${emotionFilter}${date ? ` AND ${ENTRY_DAY} = $2` : ''}
        WHERE u.id = $1
        GROUP BY u.id`,
       params
@@ -151,12 +152,12 @@ exports.getEntries = async (req, res) => {
       JOIN users u ON u.id = e.user_id
       LEFT JOIN entry_tags et ON et.entry_id = e.id
       LEFT JOIN tags t ON t.id = et.tag_id
-      WHERE e.user_id = $1 AND e.status = 'done'`;
+      WHERE e.user_id = $1 AND e.status = 'done'${emotionFilter}`;
     if (date) {
       query += ` AND ${ENTRY_DAY} = $2`;
     }
     params.push(limit, offset);
-    query += ` GROUP BY e.id ORDER BY e.created_at DESC LIMIT $${params.length - 1} OFFSET $${params.length}`;
+    query += ` GROUP BY e.id ORDER BY e.created_at DESC, e.id DESC LIMIT $${params.length - 1} OFFSET $${params.length}`;
 
     const result = await db.query(query, params);
 
