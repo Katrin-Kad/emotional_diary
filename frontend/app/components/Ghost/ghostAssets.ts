@@ -19,14 +19,19 @@ export function ghostSource(emotion: Emotion | undefined, animate: boolean): str
   return `/mascot/ghost-${name}${animate ? '.webp' : '-poster.png'}`;
 }
 
-export function preloadGhostReactions(): () => void {
+export function preloadGhostReaction(emotion: Emotion): void {
+  if (!emotionAssets[emotion] || !window.matchMedia?.(GHOST_MOTION_QUERY).matches) return;
+  const image = new Image();
+  image.src = ghostSource(emotion, true);
+}
+
+export function preloadGhostPosters(): () => void {
   let afterPaint = 0;
   const beforePaint = requestAnimationFrame(() => {
     afterPaint = requestAnimationFrame(() => {
-      const animate = window.matchMedia?.(GHOST_MOTION_QUERY).matches ?? false;
       const sources = new Set([
         ghostSource(undefined, false),
-        ...(Object.keys(emotionAssets) as Emotion[]).map((emotion) => ghostSource(emotion, animate)),
+        ...(Object.keys(emotionAssets) as Emotion[]).map((emotion) => ghostSource(emotion, false)),
       ]);
       for (const source of sources) {
         const image = new Image();

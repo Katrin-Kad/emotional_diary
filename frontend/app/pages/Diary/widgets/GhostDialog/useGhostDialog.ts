@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { preloadGhostReaction } from '../../../../components/Ghost/ghostAssets';
 import { useConfirmEntryMutation, useCreateEntryMutation, type CreateEntryRequest, type CreateEntryResult } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
@@ -53,6 +54,7 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
     requestInFlight.current = true;
     const attempt = { answer, point, failed: false };
     setDialog({ ...prompt, attempt });
+    if (mode === 'full' && answer.confirm !== 'later') preloadGhostReaction(answer.emotion);
     try {
       const response = await confirmEntry({ id: prompt.entry.id, ...answer }).unwrap();
       const emotion = answer.confirm === 'later' ? prompt.entry.guess : answer.emotion;
