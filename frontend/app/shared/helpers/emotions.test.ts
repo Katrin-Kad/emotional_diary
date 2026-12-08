@@ -20,7 +20,7 @@ test.each(EMOTIONS)('has all display fields for $id', ({ id, token, color, ink, 
   expect(emotionCssVariables[`--emo-${token}-ink`]).toBe(ink);
   expect(placeholder.trim()).not.toBe('');
   expect(empathy.trim()).not.toBe('');
-  expect(ghost).toMatch(/^ghost(?:-[a-z]+\.webp|\.png)$/);
+  expect(ghost).toMatch(/^ghost(?:-[a-z]+)?\.png$/);
   expect(getEmotion(id).id).toBe(id);
 });
 

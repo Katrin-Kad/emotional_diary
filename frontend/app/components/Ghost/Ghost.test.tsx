@@ -26,7 +26,7 @@ test.each(cases)('uses the asset and still image from the design for %s', (emoti
 
   if (name) {
     expect(picture?.querySelector('source')?.getAttribute('media')).toBe('(prefers-reduced-motion: no-preference)');
-    expect(picture?.querySelector('source')?.getAttribute('srcset')).toBe(`/mascot/ghost-${name}.webp`);
+    expect(picture?.querySelector('source')?.getAttribute('srcset')).toBe(`/mascot/ghost-${name}.png`);
     expect(picture?.querySelector('img')?.getAttribute('src')).toBe(`/mascot/ghost-${name}-poster.png`);
   } else {
     expect(picture?.querySelector('source')).toBeNull();
@@ -52,7 +52,7 @@ test('each new reaction gets six and a half seconds before switching to idle', (
 
   act(() => vi.advanceTimersByTime(1));
   expect(currentState()).toBe('idle');
-  expect(container.querySelector('source')?.getAttribute('srcset')).toBe('/mascot/ghost-idle.webp');
+  expect(container.querySelector('source')?.getAttribute('srcset')).toBe('/mascot/ghost-idle.png');
   expect(container.querySelector('img')?.getAttribute('src')).toBe('/mascot/ghost-idle-poster.png');
 });
 
@@ -77,7 +77,7 @@ test('preloads static posters first and requests only the chosen animated reacti
   preloadGhostReaction('энтузиазм');
   preloadGhostReaction('гнев');
   expect(matchMedia).toHaveBeenCalledWith(GHOST_MOTION_QUERY);
-  expect(setSource.mock.calls).toEqual([['/mascot/ghost-enthusiasm.webp']]);
+  expect(setSource.mock.calls).toEqual([['/mascot/ghost-enthusiasm.png']]);
 
   matchMedia.mockReturnValue({ matches: false });
   preloadGhostReaction('счастье');

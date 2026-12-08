@@ -16,7 +16,7 @@ export function ghostSource(emotion: Emotion | undefined, animate: boolean): str
   const name = emotion === undefined ? 'idle' : emotionAssets[emotion];
   if (!name) return '/mascot/ghost.png';
 
-  return `/mascot/ghost-${name}${animate ? '.webp' : '-poster.png'}`;
+  return `/mascot/ghost-${name}${animate ? '' : '-poster'}.png`;
 }
 
 export function preloadGhostReaction(emotion: Emotion): void {
