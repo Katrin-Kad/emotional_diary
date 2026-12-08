@@ -43,25 +43,27 @@ export default function GhostDialog({ dialog, send, showPicker, back, retry, clo
     : dialog.step === 'ask' ? 'Похоже на'
     : dialog.step === 'pick' ? 'Какая эмоция ближе?'
     : 'Не уверен, что понял. Что ближе?';
+  const quote = 'text' in dialog ? <p className={`${styles.quote} ym-hide-content`}>«{dialog.text}»</p> : null;
 
   return (
     <Bubble className={styles.bubble} data-dialog-step={dialog.step}>
-      {'text' in dialog && <p className={`${styles.quote} ym-hide-content`}>«{dialog.text}»</p>}
+      {dialog.step !== 'think' && quote}
       <h2 className={styles.title} ref={heading} tabIndex={-1}>
         {dialog.step === 'think' && <span className={styles.dots} aria-hidden="true"><i /><i /><i /></span>}
         {title}
         {dialog.step === 'ask' && guess && <EmotionChip emotion={guess} />}
       </h2>
-      {dialog.step === 'ask' && <p>Я правильно понял?</p>}
+      {dialog.step === 'think' && quote}
+      {dialog.step === 'ask' && <p className={styles.confirmation}>Я правильно понял?</p>}
       {prompt && (
         <>
           <fieldset className={styles.actions} disabled={Boolean(prompt.attempt)}>
             {dialog.step === 'ask' && guess ? (
               <>
-                <Button onClick={(event) => answer(event, { confirm: 'yes', emotion: guess })}>
+                <Button className={styles.answer} onClick={(event) => answer(event, { confirm: 'yes', emotion: guess })}>
                   <IconCheck size={16} aria-hidden="true" /> Да
                 </Button>
-                <Button variant="secondary" onClick={showPicker}>Нет, другое</Button>
+                <Button className={styles.answer} variant="secondary" onClick={showPicker}>Нет, другое</Button>
               </>
             ) : (
               <>
@@ -94,7 +96,7 @@ export default function GhostDialog({ dialog, send, showPicker, back, retry, clo
         <DiaryFollowup key={dialog.entryId} advice={dialog.advice} entryId={dialog.entryId} onClose={close} />
       )}
       {dialog.step === 'later' && (
-        <Button className={styles.close} variant="secondary" onClick={close}>Понятно</Button>
+        <Button className={styles.close} variant="small" onClick={close}>Понятно</Button>
       )}
     </Bubble>
   );

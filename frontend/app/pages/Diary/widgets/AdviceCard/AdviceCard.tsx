@@ -42,7 +42,7 @@ export default function AdviceCard({ advice, entryId, onOpened, onRated }: {
   }
 
   return (
-    <section className={styles.advice} aria-label="Совет">
+    <section className={current.opened ? styles.advice : styles.preview} aria-label="Совет">
       {!current.opened ? (
         <button type="button" className={styles.reveal} disabled={open.isLoading} onClick={reveal}>
           <IconBook size={16} aria-hidden="true" /> Есть совет на такой случай
