@@ -52,6 +52,7 @@ const options = {
             confirm: { type: 'string', nullable: true, enum: ['yes', 'own', 'later', null] },
             recommendation: { type: 'string', nullable: true },
             advice: { nullable: true, allOf: [{ $ref: '#/components/schemas/Advice' }] },
+            savedGood: { type: 'boolean' },
             tags: { type: 'array', items: { type: 'string' } },
             createdAt: { type: 'string', format: 'date-time' },
           },
@@ -158,6 +159,53 @@ const options = {
               content: { 'application/json': { schema: { $ref: '#/components/schemas/PendingEntry' } } },
             },
             400: { description: 'Invalid text or tag' },
+          },
+        },
+      },
+      '/entries/good': {
+        get: {
+          tags: ['Entries'],
+          summary: 'Get the current user’s collection count and latest saved quote',
+          security: [{ cookieAuth: [] }],
+          responses: {
+            200: {
+              description: 'Collection summary',
+              content: { 'application/json': { schema: {
+                type: 'object',
+                properties: { count: { type: 'integer', minimum: 0 }, quote: { type: 'string', nullable: true } },
+              } } },
+            },
+          },
+        },
+      },
+      '/entries/{id}/good': {
+        post: {
+          tags: ['Entries'],
+          summary: 'Save a completed entry to the collection',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          responses: {
+            200: { description: 'Saved, returns { savedGood: true }' },
+            400: { description: 'Invalid entry ID' },
+            404: { description: 'No completed entry with this ID for the current user' },
+          },
+        },
+      },
+      '/entries/{id}/good-memory': {
+        get: {
+          tags: ['Entries'],
+          summary: 'Get a random saved quote after rating the advice for this entry',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          responses: {
+            200: {
+              description: 'Random quote or null for an empty collection',
+              content: { 'application/json': { schema: {
+                type: 'object', properties: { quote: { type: 'string', nullable: true } },
+              } } },
+            },
+            400: { description: 'Invalid entry ID' },
+            404: { description: 'No eligible entry and rated advice for the current user' },
           },
         },
       },

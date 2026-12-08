@@ -26,6 +26,9 @@ test('Swagger publishes the two-step diary API', async () => {
   const mood = paths['/entries/{id}/mood'].post;
   assert.deepEqual(mood.requestBody.content['application/json'].schema.properties.value.enum, [-1, 0, 1, null]);
   assert.ok(mood.responses[404]);
+  assert.ok(paths['/entries/good'].get.responses[200]);
+  assert.ok(paths['/entries/{id}/good'].post.responses[404]);
+  assert.ok(paths['/entries/{id}/good-memory'].get.responses[404]);
   assert.ok(paths['/advice/{id}/open'].post.responses[200]);
   assert.ok(paths['/advice/{id}/rate'].post.responses[404]);
 });
@@ -61,7 +64,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
      RETURNING id`,
     [owner.id]
   );
-  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown', '005_response_log']);
+  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown', '005_response_log', '006_saved_good_entries']);
 
   const scores = {
     грусть: 0.35, страх: 0.3, гнев: 0.15, нейтральный: 0.1, счастье: 0.05, энтузиазм: 0.04, отвращение: 0.01,
@@ -107,7 +110,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal(body.pagination.total, 1);
     assert.deepEqual(body.data[0], {
       id: legacy.id, text: 'synthetic legacy entry', emotion: 'грусть', score: 0.9, confirm: null,
-      recommendation: 'synthetic recommendation', advice: null, tags: [], createdAt: '2020-06-05T12:00:00.000Z',
+      recommendation: 'synthetic recommendation', advice: null, savedGood: false, tags: [], createdAt: '2020-06-05T12:00:00.000Z',
     });
     const row = await client.query('SELECT status, emotion_final, confirm FROM entries WHERE id = $1', [legacy.id]);
     assert.deepEqual(row.rows[0], { status: 'done', emotion_final: 'грусть', confirm: null });
@@ -288,6 +291,38 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal((await addAdvice(owner.id, 'отдых')).advice.id, 'emotion-only');
     const parallel = await Promise.all([addAdvice(other.id), addAdvice(other.id)]);
     assert.deepEqual(parallel.map(({ advice }) => advice.id).sort(), ['test-0', 'test-1']);
+  });
+
+  await t.test('good jar saves once, orders by save time and only shares the owner’s rated memories', async () => {
+    await authenticated('get', '/entries/good').expect(200, { count: 0, quote: null });
+    graphAdvice = [{ id: 'memory-advice', text: 'Synthetic sad advice', emotion: 'грусть', tag: null }];
+    const latestText = 'Synthetic recent moment';
+    const olderText = 'Synthetic older moment';
+    const { body: { id: older } } = await create({ text: olderText }).expect(201);
+    const { body: { id: latest } } = await create({ text: latestText }).expect(201);
+    const save = (id, account) => authenticated('post', `/entries/${id}/good`, account);
+    await save(older).expect(404);
+    await confirm(older, { confirm: 'own', emotion: 'нейтральный' }).expect(200);
+    await confirm(latest, { confirm: 'own', emotion: 'грусть' }).expect(200);
+    const memoryUrl = `/entries/${latest}/good-memory`;
+    await authenticated('get', memoryUrl).expect(404);
+    await authenticated('post', '/advice/memory-advice/open').send({ entryId: latest }).expect(200);
+    await authenticated('get', memoryUrl).expect(404);
+    await authenticated('post', '/advice/memory-advice/rate').send({ entryId: latest, rating: 'down' }).expect(200);
+    await authenticated('get', memoryUrl).expect(200, { quote: null });
+    await save(latest, other.id).expect(404);
+    await Promise.all([save(latest).expect(200, { savedGood: true }), save(latest).expect(200, { savedGood: true })]);
+    await authenticated('get', '/entries/good').expect(200, { count: 1, quote: latestText });
+    await authenticated('get', memoryUrl).expect(200, { quote: latestText });
+    await authenticated('get', memoryUrl, other.id).expect(404);
+    await authenticated('get', '/entries/good', other.id).expect(200, { count: 0, quote: null });
+    await save(older).expect(200, { savedGood: true });
+    await save(latest).expect(200, { savedGood: true });
+    await authenticated('get', '/entries/good').expect(200, { count: 2, quote: olderText });
+    assert.equal((await authenticated('get', `/entries/${older}`).expect(200)).body.savedGood, true);
+    assert.ok([olderText, latestText].includes((await authenticated('get', memoryUrl).expect(200)).body.quote));
+    await authenticated('delete', `/entries/${older}`).expect(200);
+    await authenticated('get', '/entries/good').expect(200, { count: 1, quote: latestText });
   });
 
   await t.test('care is independent of NLP and only matching entries can record the care step', async () => {

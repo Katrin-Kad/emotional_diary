@@ -163,6 +163,64 @@ exports.saveMood = async (req, res) => {
   }
 };
 
+exports.saveGoodEntry = async (req, res) => {
+  const entryId = parseEntryId(req.params.id);
+  if (!entryId) return res.status(400).json({ error: 'Invalid entry id' });
+
+  try {
+    const result = await db.query(
+      `UPDATE entries SET saved_good = true, saved_good_at = COALESCE(saved_good_at, clock_timestamp())
+       WHERE id = $1 AND user_id = $2 AND status = 'done' RETURNING id`,
+      [entryId, req.user.id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: 'Entry not found' });
+    res.json({ savedGood: true });
+  } catch {
+    console.error('Failed to save good diary entry');
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.getGoodEntries = async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  try {
+    const { rows: [summary] } = await db.query(
+      `SELECT COUNT(*)::integer AS count,
+              (SELECT text FROM entries WHERE user_id = $1 AND saved_good
+               ORDER BY saved_good_at DESC, id DESC LIMIT 1) AS quote
+       FROM entries WHERE user_id = $1 AND saved_good`,
+      [req.user.id]
+    );
+    res.json(summary);
+  } catch {
+    console.error('Failed to load good diary entries');
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.getGoodMemory = async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  const entryId = parseEntryId(req.params.id);
+  if (!entryId) return res.status(400).json({ error: 'Invalid entry id' });
+
+  try {
+    const { rows: [memory] } = await db.query(
+      `SELECT (SELECT text FROM entries WHERE user_id = $2 AND saved_good
+               ORDER BY random() LIMIT 1) AS quote
+       FROM entries e
+       JOIN advice_shown a ON a.entry_id = e.id AND a.user_id = e.user_id AND a.emotion = e.emotion_final
+       WHERE e.id = $1 AND e.user_id = $2 AND e.confirm IN ('yes', 'own')
+         AND e.emotion_final IN ('грусть', 'страх', 'гнев') AND a.rating IS NOT NULL`,
+      [entryId, req.user.id]
+    );
+    if (!memory) return res.status(404).json({ error: 'Rated advice not found' });
+    res.json(memory);
+  } catch {
+    console.error('Failed to load a good diary memory');
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
 exports.getEntries = async (req, res) => {
   const userId = req.user.id;
   const page = Math.max(1, parseInt(req.query.page) || 1);
@@ -185,7 +243,7 @@ exports.getEntries = async (req, res) => {
 
     let query = `
       SELECT e.id, e.text, e.emotion_final AS emotion, COALESCE(e.confidence, e.emotion_score) AS score,
-             e.confirm, e.recommendation, e.created_at, ${ENTRY_ADVICE},
+             e.confirm, e.recommendation, e.created_at, e.saved_good, ${ENTRY_ADVICE},
              COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
       FROM entries e
       JOIN users u ON u.id = e.user_id
@@ -210,6 +268,7 @@ exports.getEntries = async (req, res) => {
         confirm: r.confirm,
         recommendation: r.recommendation,
         advice: r.advice,
+        savedGood: r.saved_good,
         tags: r.tags,
         createdAt: r.created_at,
       })),
@@ -229,7 +288,7 @@ exports.getEntry = async (req, res) => {
   try {
     const result = await db.query(
       `SELECT e.id, e.text, e.emotion_final AS emotion, COALESCE(e.confidence, e.emotion_score) AS score,
-              e.status, e.confirm, e.recommendation, e.created_at, ${ENTRY_ADVICE},
+              e.status, e.confirm, e.recommendation, e.created_at, e.saved_good, ${ENTRY_ADVICE},
               COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
        FROM entries e
        LEFT JOIN entry_tags et ON et.entry_id = e.id
@@ -251,6 +310,7 @@ exports.getEntry = async (req, res) => {
       confirm: r.confirm,
       recommendation: r.recommendation,
       advice: r.advice,
+      savedGood: r.saved_good,
       tags: r.tags,
       createdAt: r.created_at,
     });
