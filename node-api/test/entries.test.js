@@ -166,6 +166,12 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     const detail = (await authenticated('get', `/entries/${id}`).expect(200)).body;
     assert.equal(detail.emotion, 'счастье');
     assert.equal(detail.status, 'done');
+    const updatedList = (await authenticated('get', `/entries?date=${day}&limit=20`).expect(200)).body;
+    assert.equal(updatedList.data[0].emotion, 'счастье');
+    const updatedStats = (await authenticated('get', `/stats/emotions?date=${day}`).expect(200)).body;
+    assert.equal(updatedStats.страх, 0);
+    assert.equal(updatedStats.счастье, 1);
+    await authenticated('get', `/stats/trends?from=${day}&to=${day}`).expect(200, [{ date: day, emotions: ['счастье'] }]);
     const saved = await client.query('SELECT confirmed_at FROM entries WHERE id = $1', [id]);
     assert.ok(saved.rows[0].confirmed_at instanceof Date);
   });
