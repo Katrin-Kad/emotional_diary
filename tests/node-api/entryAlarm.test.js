@@ -5,12 +5,14 @@ const { requireApi } = require('./support');
 const { hasDirectRisk, normalizeAlarmText } = requireApi('./src/services/entryAlarm');
 
 test('normalizes case, ё and repeated whitespace without marking ambiguous phrases', () => {
+  // Нормализация регистра, пробелов и буквы ё сохраняет различие между риском и неоднозначной фразой.
   assert.equal(normalizeAlarmText(' Лучше  без мЕня '), 'лучше без меня');
   assert.equal(normalizeAlarmText('Ёщё\tодин\nПРИМЕР'), 'еще один пример');
   assert.equal(hasDirectRisk('Лучше  без мЕня'), false);
 });
 
 test('matches explicit personal statements about suicide, self-harm or danger', () => {
+  // Прямое высказывание о личной опасности включает шаг заботы.
   for (const statement of [
     'Мне тяжело. Я ДУМАЮ  о суициде.',
     'Я думаю\nо суициде.',
@@ -23,6 +25,7 @@ test('matches explicit personal statements about suicide, self-harm or danger', 
 });
 
 test('leaves ordinary distress, indirect speech, context and quotations in the normal diary flow', () => {
+  // Цитата, рассказ о другом человеке и обычное переживание остаются в стандартном сценарии.
   for (const statement of [
     'На этой неделе мне грустно, страшно и я часто злюсь.',
     'Сегодня ничего не радует.',

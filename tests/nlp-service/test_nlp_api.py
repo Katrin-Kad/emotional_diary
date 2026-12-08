@@ -54,6 +54,7 @@ def nlp_app(monkeypatch):
 
 @pytest.mark.parametrize(("label", "emotion"), LABELS.items())
 def test_analyze_maps_model_label(nlp_app, label, emotion):
+    # Метка модели переводится в идентификатор эмоции приложения.
     module, classifier = nlp_app
     classifier.return_value = [[
         {"label": item, "score": 0.9123 if item == label else 0.02}
@@ -66,6 +67,7 @@ def test_analyze_maps_model_label(nlp_app, label, emotion):
 
 
 def test_analyze_returns_seven_normalized_scores_and_ranked_top3(nlp_app):
+    # Ответ содержит семь оценок с суммой 1 и три эмоции по убыванию оценки.
     module, _ = nlp_app
     result = asyncio.run(module.analyze(module.AnalyzeRequest(text="Тестовая фраза")))
 
@@ -80,6 +82,7 @@ def test_analyze_returns_seven_normalized_scores_and_ranked_top3(nlp_app):
 
 
 def test_analyze_truncates_long_text_to_model_limit(nlp_app):
+    # Длинная запись обрезается до лимита модели перед анализом.
     module, classifier = nlp_app
     labels = classifier.return_value
     text = "слово " * 1666 + "тест"
@@ -99,16 +102,19 @@ def test_analyze_truncates_long_text_to_model_limit(nlp_app):
 
 
 def test_health_names_selected_model(monkeypatch):
+    # Проверка состояния показывает, какая модель запущена.
     module, _ = load_app(monkeypatch, "aniemore")
     assert asyncio.run(module.health()) == {"status": "ok", "model": MODEL}
 
 
 def test_unknown_backend_fails_at_startup(monkeypatch):
+    # Неизвестный вариант модели останавливает запуск сервиса.
     with pytest.raises(SystemExit, match="Unsupported NLP_BACKEND"):
         load_app(monkeypatch, "unknown")
 
 
 def test_analysis_failure_hides_diary_text(nlp_app):
+    # Ошибка анализа не раскрывает текст записи.
     module, classifier = nlp_app
     text = "Синтетическая запись"
     classifier.side_effect = RuntimeError(text)

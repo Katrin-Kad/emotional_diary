@@ -22,6 +22,7 @@ afterEach(() => {
 });
 
 test.each(cases)('uses the asset and still image from the design for %s', (emotion, name) => {
+  // Для каждой эмоции сверяем оба файла: анимацию и статичный постер.
   const { container } = render(<Ghost size={120} state="react" emotion={emotion} />);
   const picture = container.querySelector('picture');
 
@@ -36,12 +37,14 @@ test.each(cases)('uses the asset and still image from the design for %s', (emoti
 });
 
 test.each(['think', 'breath'] as const)('uses the idle poster for the %s state', (state) => {
+  // Размышление и дыхание используют тот же постер, что и ожидание.
   const { container } = render(<Ghost size={120} state={state} />);
   expect(container.querySelector('source')).toBeNull();
   expect(container.querySelector('img')?.getAttribute('src')).toBe('/mascot/ghost-idle-poster.png');
 });
 
 test('each new reaction gets six and a half seconds before switching to idle', () => {
+  // Новая эмоция продлевает показ реакции на полный интервал.
   vi.useFakeTimers();
   const { container, rerender } = render(<Ghost size={120} state="react" emotion="счастье" reactionId={1} />);
   const currentState = () => container.querySelector('[data-ghost-state]')?.getAttribute('data-ghost-state');
@@ -58,6 +61,7 @@ test('each new reaction gets six and a half seconds before switching to idle', (
 });
 
 test('preloads static posters first and requests only the chosen animated reaction', () => {
+  // Постеры загружаются заранее, анимация запрашивается только для выбранной эмоции.
   vi.useFakeTimers();
   const setSource = vi.fn<(source: string) => void>();
   const matchMedia = vi.fn(() => ({ matches: true }));

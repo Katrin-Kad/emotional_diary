@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { EMOTIONS, emotionCssVariables, getEmotion } from '../../../frontend/app/shared/helpers/emotions';
 
 test('contains the seven stable IDs and design labels', () => {
+  // API и интерфейс используют согласованный набор идентификаторов и подписей.
   expect(EMOTIONS.map(({ id, label }) => [id, label])).toEqual([
     ['нейтральный', 'Нейтрально'],
     ['счастье', 'Счастье'],
@@ -15,6 +16,7 @@ test('contains the seven stable IDs and design labels', () => {
 });
 
 test.each(EMOTIONS)('has all display fields for $id', ({ id, token, color, ink, placeholder, empathy, ghost }) => {
+  // Для каждой эмоции есть данные для цвета, текста и анимации.
   expect(color).toMatch(/^#[0-9A-F]{6}$/);
   expect(ink).toMatch(/^#[0-9A-F]{6}$/);
   expect(emotionCssVariables[`--emo-${token}`]).toBe(color);
@@ -26,5 +28,6 @@ test.each(EMOTIONS)('has all display fields for $id', ({ id, token, color, ink, 
 });
 
 test('uses the neutral definition for an unknown ID', () => {
+  // Незнакомая эмоция получает нейтральное оформление.
   expect(getEmotion('неизвестно').id).toBe('нейтральный');
 });

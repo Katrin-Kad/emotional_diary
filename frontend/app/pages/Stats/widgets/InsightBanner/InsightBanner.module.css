@@ -1,0 +1,56 @@
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.insightRow {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  margin-bottom: 24px;
+  animation: fadeUp 0.4s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .insightRow { animation: none; }
+}
+
+.insightMascot {
+  display: grid;
+  place-items: center;
+  width: 210px;
+  flex-shrink: 0;
+}
+
+.insightBubble {
+  flex: 1;
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 20px 24px;
+  box-shadow: var(--shadow);
+  position: relative;
+}
+
+.insightBubble::after {
+  content: '';
+  position: absolute;
+  left: -10px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: 10px solid transparent;
+  border-right-color: #fff;
+  border-left: 0;
+}
+
+.insightText {
+  font-family: var(--f-ui);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: rgba(0, 0, 0, 0.69);
+  margin: 0;
+}
+
+@media (max-width: 560px) {
+  .insightRow { flex-direction: column; align-items: center; }
+  .insightBubble::after { display: none; }
+}

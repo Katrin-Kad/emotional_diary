@@ -7,6 +7,7 @@ import Root from '../../../frontend/app/root';
 afterEach(cleanup);
 
 test('renders a child route through the application root', async () => {
+  // Корневой компонент пропускает содержимое дочернего маршрута.
   render(
     <MemoryRouter>
       <Routes>

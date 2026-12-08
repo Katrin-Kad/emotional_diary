@@ -11,6 +11,7 @@ afterEach(() => {
 });
 
 test('operates buttons and chips with the keyboard', async () => {
+  // Пользователь выбирает действие и эмоцию без мыши.
   const click = vi.fn();
   const user = userEvent.setup();
   render(<><Button onClick={click}>Продолжить</Button><Chip pressed onClick={click}>Работа</Chip><Button disabled>Недоступно</Button></>);
@@ -27,12 +28,14 @@ test('operates buttons and chips with the keyboard', async () => {
 });
 
 test('explains an inferred emotion and marks the chosen emotion', () => {
+  // Предположение системы и подтверждённый выбор различимы для пользователя.
   render(<><EmotionChip emotion="грусть" inferred /><EmotionChip emotion="нейтральный" selected onClick={() => {}} /></>);
   expect(screen.getByText('— как определила система')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Нейтрально', pressed: true })).toBeTruthy();
 });
 
 test('connects the field label and error and accepts keyboard input', async () => {
+  // Поле связано с подписью и ошибкой, а ввод работает с клавиатуры.
   const user = userEvent.setup();
   render(<TextField as="textarea" label="Запись" error="Добавь текст записи" className="custom-area" />);
   const field = screen.getByRole('textbox', { name: 'Запись' });
@@ -45,6 +48,7 @@ test('connects the field label and error and accepts keyboard input', async () =
 });
 
 test('changes the segmented choice, switch and radio card with native keyboard controls', async () => {
+  // Переключатели и варианты сохраняют штатное управление с клавиатуры.
   vi.stubGlobal('CSS', { escape: (value: string) => value.replace(/[^a-z0-9_-]/gi, '\\$&') });
   const user = userEvent.setup();
   function Controls() {

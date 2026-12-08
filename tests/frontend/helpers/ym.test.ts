@@ -6,6 +6,7 @@ import { initMetrica, ym, YM_ID } from '../../../frontend/app/shared/helpers/ym'
 afterEach(() => vi.unstubAllGlobals());
 
 test('forwards only approved goal parameters to Metrica', () => {
+  // Поля записи и другие произвольные параметры отбрасываются перед отправкой события.
   const metrica = vi.fn();
   vi.stubGlobal('ym', metrica);
   const params = {
@@ -27,6 +28,7 @@ test('forwards only approved goal parameters to Metrica', () => {
 });
 
 test('omits entry IDs and history filters from analytics URLs', () => {
+  // Адрес страницы для аналитики сохраняет только общий маршрут.
   const metrica = vi.fn();
   vi.stubGlobal('ym', metrica);
   const oldUrl = window.location.href;

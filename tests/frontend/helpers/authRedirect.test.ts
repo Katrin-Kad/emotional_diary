@@ -3,6 +3,7 @@ import { expect, test } from 'vitest';
 import { nextPageSearch, readNextPage } from '../../../frontend/app/shared/helpers/authRedirect';
 
 test('preserves the protected destination including query and fragment', () => {
+  // Пользователь возвращается на ту же страницу с фильтром и якорем.
   expect(nextPageSearch('/diary')).toBe('?next=/diary');
   const next = '/analytics?period=week&filter=test#summary';
   expect(readNextPage(nextPageSearch(next))).toBe(next);
@@ -18,5 +19,6 @@ test.each([
   '?next=/diary-other',
   '',
 ])('ignores a destination outside the protected pages: %s', (search) => {
+  // Параметр возврата принимает только адреса защищённых страниц приложения.
   expect(readNextPage(search)).toBeNull();
 });

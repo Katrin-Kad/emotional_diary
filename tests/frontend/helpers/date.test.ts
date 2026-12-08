@@ -5,6 +5,7 @@ import { localDate, monthAgo } from '../../../frontend/app/shared/helpers/date';
 afterEach(() => vi.useRealTimers());
 
 test('the diary uses the selected zone to find the calendar day', () => {
+  // Один и тот же момент может попадать на разные дни в разных поясах.
   const evening = new Date('2020-06-05T19:30:00Z');
   const afterMidnightInMoscow = new Date('2020-06-05T21:30:00Z');
 
@@ -14,6 +15,7 @@ test('the diary uses the selected zone to find the calendar day', () => {
 });
 
 test('the trend range goes back 30 calendar days from the selected zone', () => {
+  // Диапазон графика отсчитывается по местным календарным дням.
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2020-03-31T21:30:00Z'));
   expect(monthAgo('Europe/Moscow')).toBe('2020-03-02');

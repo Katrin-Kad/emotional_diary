@@ -6,6 +6,7 @@ const template = requireApi('./src/db/advice.ru.json');
 const { customAdvice } = requireApi('./src/db/seedAdvice');
 
 test('the advice template has a slot for every diary tag and emotion', async () => {
+  // В шаблоне есть место для совета каждой пары тега и эмоции.
   const emotions = (await requireApi('./src/db/emotions')).map(({ name }) => name).sort();
   const tags = ['друзья', 'здоровье', 'отношения', 'отдых', 'работа', 'семья', 'учёба'];
   assert.deepEqual(Object.keys(template.byTag).sort(), tags.sort());
@@ -19,6 +20,7 @@ test('the advice template has a slot for every diary tag and emotion', async () 
 });
 
 test('empty content is skipped and filled slots keep stable identifiers', () => {
+  // Пустые варианты пропускаются, а идентификаторы заполненных советов стабильны.
   const draft = { byEmotion: { грусть: [' ', ' Synthetic A '] }, byTag: { работа: { грусть: ['Synthetic B'] } } };
   assert.deepEqual(customAdvice(draft), [
     { id: 'custom:no-tag:грусть:2', tag: null, emotion: 'грусть', text: 'Synthetic A' },

@@ -16,6 +16,7 @@ const { runMigrations } = requireApi('./src/db/migrate');
 const connectionString = process.env.TEST_DATABASE_URL;
 
 test('diary days and sessions use the user timezone', { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' }, async (t) => {
+  // Изолированная база проверяет, как часовой пояс влияет на записи, аналитику и сессию.
   const schema = `t05_${randomUUID().replaceAll('-', '')}`;
   const client = new Client({ connectionString });
   await client.connect();
@@ -59,6 +60,7 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
   assert.equal(migrated.created_at.toISOString(), '2020-06-05T19:30:00.000Z');
 
   await t.test('rollback restores UTC timestamps for the previous schema', async () => {
+    // Откат миграции приводит временные отметки к формату предыдущей схемы.
     assert.deepEqual(await runMigrations(client, { directory, direction: 'down' }), ['002_user_timezone']);
     const legacy = await client.query('SELECT created_at::text AS created_at FROM users WHERE id = $1', [user.id]);
     assert.equal(legacy.rows[0].created_at, '2020-06-05 19:30:00');
@@ -83,6 +85,7 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
   const get = (route) => api.get(route).set('Cookie', `token=${token}`);
 
   await t.test('the diary filter and analytics split the same UTC day at Moscow midnight', async () => {
+    // Две записи за один день UTC попадают в разные дни по Москве.
     const evening = (await get('/entries?date=2020-06-05').expect(200)).body;
     assert.equal(evening.timezone, 'Europe/Moscow');
     assert.equal(evening.pagination.total, 1);
@@ -106,6 +109,7 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
   });
 
   await t.test('consecutive Moscow days form a streak across the UTC date boundary', async () => {
+    // Серия считается по соседним местным дням, даже если в UTC дата совпадает.
     await client.query(`
       INSERT INTO entries (user_id, text, emotion_final, status, created_at)
       SELECT $1, 'synthetic streak entry', 'счастье', 'done',
@@ -120,6 +124,7 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
   });
 
   await t.test('valid browser timezones are saved and invalid hints leave the saved zone intact', async () => {
+    // Валидный пояс браузера сохраняется, а неверное значение оставляет прежнюю настройку.
     const credentials = { email: user.email, password: 'synthetic-password' };
     await api.post('/auth/login').send({ ...credentials, timezone: 'America/New_York' }).expect(200);
     const page = (await get('/entries?date=2020-06-05').expect(200)).body;

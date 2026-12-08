@@ -30,12 +30,14 @@ async function useTestSchema(t) {
 }
 
 test('PostgreSQL migrations', { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' }, async (t) => {
+  // Проверяем миграции в отдельных временных схемах одной тестовой базы.
   const baselineDirectory = await mkdtemp(join(tmpdir(), 'affecta-baseline-'));
   t.after(() => rm(baselineDirectory, { recursive: true, force: true }));
   await copyFile(baseline, join(baselineDirectory, '001_baseline.sql'));
   const migrateBaseline = (client, direction = 'up') => runMigrations(client, { directory: baselineDirectory, direction });
 
   await t.test('a fresh schema is initialized once, even with concurrent runners', async (t) => {
+    // Два процесса не применяют одну и ту же миграцию повторно.
     const { client, schema } = await useTestSchema(t);
     const concurrent = new Client({ connectionString });
     await concurrent.connect();
@@ -60,6 +62,7 @@ test('PostgreSQL migrations', { skip: !connectionString && 'Set TEST_DATABASE_UR
   });
 
   await t.test('the baseline preserves existing data and refuses a rollback', async (t) => {
+    // Подключение журнала к старой базе сохраняет сведения, а начальная схема защищена от отката.
     const { client } = await useTestSchema(t);
     await client.query(await readFile(baseline, 'utf8'));
     await client.query(`
@@ -86,6 +89,7 @@ test('PostgreSQL migrations', { skip: !connectionString && 'Set TEST_DATABASE_UR
   });
 
   await t.test('failed SQL is rolled back and reversible migrations can be undone', async (t) => {
+    // Ошибка SQL отменяет незаконченную миграцию, обратимые изменения можно откатить.
     const { client } = await useTestSchema(t);
     const directory = await mkdtemp(join(tmpdir(), 'affecta-migrations-'));
     t.after(() => rm(directory, { recursive: true, force: true }));

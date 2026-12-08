@@ -7,6 +7,7 @@ const neo4j = requireApi('neo4j-driver');
 const request = requireApi('supertest');
 
 test('GET /tags returns all seven tags', async (t) => {
+  // Дневник получает полный список тегов из API.
   // Configure the pool before importing the app. A database-backed test
   // must supply TEST_DATABASE_URL explicitly.
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';

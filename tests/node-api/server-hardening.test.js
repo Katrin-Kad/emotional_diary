@@ -13,6 +13,7 @@ const neo4j = requireApi('neo4j-driver');
 const request = requireApi('supertest');
 
 test('API protects requests, sessions, and UI reaction fallbacks', async (t) => {
+  // На тестовом сервере проверяем ограничения, сессию и резервные ответы интерфейса.
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
   process.env.JWT_SECRET = 'server-hardening-test';
   process.env.COOKIE_SECURE = 'true';
@@ -48,6 +49,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('both diary routes limit text to 5000 Unicode characters', async () => {
+    // И отправка записи, и отдельный анализ ограничивают длину в символах Unicode.
     for (const [route, status] of [['/entries', 201], ['/analyze-emotion', 200]]) {
       await diary(route).send({ text: '🌿'.repeat(5000) }).expect(status);
       await diary(route).send({ text: 'я'.repeat(5001) }).expect(400, {
@@ -57,6 +59,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('large JSON requests are rejected without exposing the request', async () => {
+    // Слишком большой запрос отклоняется без раскрытия его содержимого.
     const log = t.mock.method(console, 'error', () => {});
     await diary('/entries').send({ text: 'x'.repeat(21 * 1024) }).expect(413, {
       error: 'Invalid request body',
@@ -66,6 +69,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('the eleventh login returns 429 and another client can still log in', async () => {
+    // Лимит входа действует на конкретного клиента.
     for (let attempt = 0; attempt < 10; attempt++) {
       await api.post('/auth/login').set('X-Forwarded-For', '192.0.2.2').send(credentials).expect(401);
     }
@@ -76,6 +80,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('the thirty-first emotion analysis request returns 429', async () => {
+    // Отдельный лимит действует на запросы анализа эмоций.
     for (let attempt = 0; attempt < 30; attempt++) {
       await api.post('/analyze-emotion').set('X-Forwarded-For', '192.0.2.4').expect(401);
     }
@@ -84,6 +89,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('registration starts a session and logout expires the same cookie', async () => {
+    // Регистрация выдаёт куки сессии, выход очищает ту же куки.
     const registered = await api.post('/auth/register')
       .set('X-Forwarded-For', '192.0.2.5').send(credentials).expect(201, user);
     const session = registered.headers['set-cookie'].find((cookie) => cookie.startsWith('token='));
@@ -106,6 +112,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('uses the shared palette and texts for the API emotion definitions', async () => {
+    // Ответ API совпадает с общей палитрой и текстами эмоций.
     const { EMOTIONS } = await import('../../frontend/app/shared/helpers/emotions.js');
     const apiEmotions = await requireApi('./src/db/emotions');
     assert.deepEqual(
@@ -115,6 +122,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('missing graph reactions use the shared emotion data', async () => {
+    // При отсутствии реакции в графе API берёт общий текст эмоции.
     const { getUiReaction } = requireApi('./src/services/knowledgeBase');
     const emotions = await requireApi('./src/db/emotions');
     const callCount = closeSession.mock.callCount();
@@ -127,6 +135,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('Swagger receives security headers and its assets remain available', async () => {
+    // Защитные заголовки не мешают загрузке ресурсов Swagger.
     const page = await api.get('/api-docs/').expect(200);
     assert.match(page.text, /swagger-ui-bundle\.js/);
     assert.equal(page.headers['x-content-type-options'], 'nosniff');
@@ -136,6 +145,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
 });
 
 test('server exits before listening without JWT_SECRET', (t) => {
+  // Сервер без ключа подписи сессий завершает запуск до открытия порта.
   const cwd = mkdtempSync(join(tmpdir(), 'affecta-api-start-'));
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = { ...process.env };

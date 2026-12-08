@@ -11,6 +11,7 @@ const jwt = requireApi('jsonwebtoken');
 const request = requireApi('supertest');
 
 test('emotion analysis passes through the model response and bounds outages', async (t) => {
+  // Поднимаем подставной сервис, чтобы проверить успешный ответ, зависание и отключение.
   const scores = {
     грусть: 0.4,
     счастье: 0.2,
@@ -59,6 +60,7 @@ test('emotion analysis passes through the model response and bounds outages', as
     .timeout({ deadline: 10_000 });
 
   await t.test('passes through scores, ranked emotions, and model name', async () => {
+    // API сохраняет формат ответа модели с оценками и тремя эмоциями с наибольшими оценками.
     await analyze().expect(200, payload);
     assert.equal(requestsReceived, 1);
   });
@@ -70,6 +72,7 @@ test('emotion analysis passes through the model response and bounds outages', as
   };
 
   await t.test('returns 503 within ten seconds when NLP accepts but never answers', async () => {
+    // Если соединение открыто, а ответа нет, API возвращает 503 в пределах десяти секунд.
     stall = true;
     await expectUnavailable();
     assert.equal(requestsReceived, 2);
@@ -80,5 +83,8 @@ test('emotion analysis passes through the model response and bounds outages', as
     upstream.closeAllConnections();
   });
 
-  await t.test('returns 503 within ten seconds when NLP is off', expectUnavailable);
+  await t.test('returns 503 within ten seconds when NLP is off', async () => {
+    // Выключенная модель также приводит к 503 в пределах десяти секунд.
+    await expectUnavailable();
+  });
 });

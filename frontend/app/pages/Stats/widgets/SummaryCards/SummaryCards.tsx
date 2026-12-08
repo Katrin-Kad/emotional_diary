@@ -1,5 +1,5 @@
 import { useGetStatsSummaryQuery } from '../../../../shared/api/stats/statsApi';
-import styles from '../../Stats.module.css';
+import styles from './SummaryCards.module.css';
 
 export default function SummaryCards() {
   const { data: summary } = useGetStatsSummaryQuery(undefined, { refetchOnMountOrArgChange: true });

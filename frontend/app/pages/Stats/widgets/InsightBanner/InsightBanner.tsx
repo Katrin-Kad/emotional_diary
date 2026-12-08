@@ -4,7 +4,7 @@ import { useGetInsightQuery } from '../../../../shared/api/stats/statsApi';
 import type { Emotion } from '../../../../shared/helpers/emotions';
 import { isEmotionalUI } from '../../../../shared/helpers/variant';
 import { getEmotion } from '../../../../shared/helpers/emotions';
-import styles from '../../Stats.module.css';
+import styles from './InsightBanner.module.css';
 
 const periodLabel = (period: '3days' | '7days' | 'all') =>
   period === '3days' ? 'Последние 3 дня' :

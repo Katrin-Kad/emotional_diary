@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { useGetTagStatsQuery, useGetTrendsQuery } from '../../../../shared/api/stats/statsApi';
 import { localDate, monthAgo } from '../../../../shared/helpers/date';
 import { useAppSelector } from '../../../../shared/store/hooks';
-import styles from '../../Stats.module.css';
+import styles from './TrendsAndTags.module.css';
+import shared from '../Stats.module.css';
 
 const TRENDS_PER_PAGE = 5;
 
@@ -28,9 +29,9 @@ export default function TrendsAndTags() {
 
   return (
     <div className={styles.analyticsGrid}>
-      <div className={styles.sectionCard}>
+      <div className={shared.sectionCard}>
         <div className={styles.trendHeader}>
-          <span className={styles.sectionCardTitle}>Тренд эмоций</span>
+          <span className={`${shared.sectionCardTitle} ${styles.trendTitle}`}>Тренд эмоций</span>
           {trendPages > 1 && (
             <div className={styles.trendPagination}>
               <button
@@ -65,15 +66,15 @@ export default function TrendsAndTags() {
         )}
       </div>
 
-      <div className={styles.sectionCard}>
-        <div className={styles.sectionCardTitle}>Популярные теги</div>
+      <div className={shared.sectionCard}>
+        <div className={shared.sectionCardTitle}>Популярные теги</div>
         {tagEntries.map(([tag, count]) => (
-          <div key={tag} className={styles.statRow}>
-            <span className={styles.statLabel}>{tag}</span>
-            <div className={styles.statBarWrap}>
-              <div className={`${styles.statBar} bar-tag`} style={{ width: `${(count / maxTag) * 100}%` }} />
+          <div key={tag} className={shared.statRow}>
+            <span className={shared.statLabel}>{tag}</span>
+            <div className={shared.statBarWrap}>
+              <div className={`${shared.statBar} bar-tag`} style={{ width: `${(count / maxTag) * 100}%` }} />
             </div>
-            <span className={styles.statCount}>{count}</span>
+            <span className={shared.statCount}>{count}</span>
           </div>
         ))}
       </div>

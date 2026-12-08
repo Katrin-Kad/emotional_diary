@@ -11,6 +11,7 @@ import AppShell from '../../../frontend/app/components/AppShell/AppShell';
 afterEach(cleanup);
 
 test('shows the Cyrillic brand on sign-in and registration', async () => {
+  // Общий логотип виден на обеих формах авторизации.
   render(
     <Provider store={store}>
       <MemoryRouter initialEntries={['/login']}>
@@ -32,6 +33,7 @@ test('shows the Cyrillic brand on sign-in and registration', async () => {
 });
 
 test('shows the Cyrillic brand in the diary header and footer', () => {
+  // В дневнике название проекта видно в шапке и подвале.
   render(
     <Provider store={store}>
       <MemoryRouter initialEntries={['/diary']}>
