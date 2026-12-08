@@ -6,7 +6,7 @@ import DiaryFollowup from './DiaryFollowup';
 import type { Answer, Dialog } from './useGhostDialog';
 import styles from './GhostDialog.module.css';
 
-export default function GhostDialog({ dialog, send, showPicker, back, retry, continueAfterCare, close }: {
+export default function GhostDialog({ dialog, send, showPicker, back, retry, continueAfterCare, close, breathing, startBreathing }: {
   dialog: Dialog;
   send: (answer: Answer, point: { x: number; y: number }) => void;
   showPicker: () => void;
@@ -14,6 +14,8 @@ export default function GhostDialog({ dialog, send, showPicker, back, retry, con
   retry: () => void;
   continueAfterCare: () => void;
   close: () => void;
+  breathing: boolean;
+  startBreathing: (entryId: number) => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const prompt = dialog.step === 'ask' || dialog.step === 'low' || dialog.step === 'pick' ? dialog : null;
@@ -107,7 +109,8 @@ export default function GhostDialog({ dialog, send, showPicker, back, retry, con
         <p>Пока отметил как <EmotionChip emotion={dialog.guess} /> — поправить можно в самой записи.</p>
       )}
       {dialog.step === 'react' && (
-        <DiaryFollowup key={dialog.entryId} advice={dialog.advice} entryId={dialog.entryId} onClose={close} />
+        <DiaryFollowup key={dialog.entryId} advice={dialog.advice} entryId={dialog.entryId} emotion={dialog.emotion}
+          breathing={breathing} onStartBreathing={() => startBreathing(dialog.entryId)} onClose={close} />
       )}
       {dialog.step === 'later' && (
         <Button className={styles.close} variant="small" onClick={close}>Понятно</Button>

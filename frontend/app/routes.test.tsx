@@ -5,6 +5,7 @@ import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-rout
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import Root from './root';
 import routeConfig from './routes';
+import { entriesApi } from './shared/api/entries/entriesApi';
 import { YM_ID } from './shared/helpers/ym';
 import { store } from './shared/store';
 import { setSession } from './shared/store/auth/authSlice';
@@ -120,6 +121,43 @@ test('keeps the signed-in tabs on public pages and marks the active section', as
   expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Выйти' })).toBeTruthy();
   expect(within(tabBar).getByRole('link', { name: 'Профиль' }).getAttribute('aria-current')).toBe('page');
+});
+
+test('discards the previous account’s diary quotes on logout in the same tab', async () => {
+  const RequestConstructor = Request;
+  vi.stubGlobal('Request', class extends RequestConstructor {
+    constructor(input: RequestInfo | URL, init?: RequestInit) {
+      super(typeof input === 'string' ? new URL(input, 'http://localhost') : input, init);
+    }
+  });
+  vi.stubGlobal('fetch', vi.fn(async (request: Request) => {
+    const path = new URL(request.url).pathname;
+    if (path === '/auth/logout') return Response.json({ message: 'Logged out' });
+    if (path === '/entries/good') return Response.json({ count: 0, quote: null });
+    throw new Error(`Unexpected request ${request.url}`);
+  }));
+  store.dispatch(setSession({ timezone: 'Europe/Moscow' }));
+  const jar = entriesApi.endpoints.getGoodEntries.select();
+  const memory = entriesApi.endpoints.getGoodMemory.select(17);
+  const quote = 'Синтетическая запись первого пользователя';
+  await Promise.all([
+    store.dispatch(entriesApi.util.upsertQueryData('getGoodEntries', undefined, { count: 1, quote })),
+    store.dispatch(entriesApi.util.upsertQueryData('getGoodMemory', 17, { quote })),
+  ]);
+  expect(jar(store.getState()).data?.quote).toBe(quote);
+  expect(memory(store.getState()).data?.quote).toBe(quote);
+
+  const router = await openPage('/profile');
+  await userEvent.click(await screen.findByRole('button', { name: 'Выйти' }));
+  await waitFor(() => expect(store.getState().auth.authed).toBe(false));
+  expect(router.state.location.pathname).toBe('/login');
+  expect(jar(store.getState()).data).toBeUndefined();
+  expect(memory(store.getState()).data).toBeUndefined();
+
+  store.dispatch(setSession({ timezone: 'Europe/Moscow' }));
+  const freshJar = store.dispatch(entriesApi.endpoints.getGoodEntries.initiate());
+  expect(await freshJar.unwrap()).toEqual({ count: 0, quote: null });
+  freshJar.unsubscribe();
 });
 
 test('opens the footer links for project and contact information', async () => {

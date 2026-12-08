@@ -13,6 +13,7 @@ export interface Entry {
   confirm: EntryConfirmation | null;
   recommendation: string | null;
   advice: Advice | null;
+  savedGood: boolean;
   tags: string[];
   createdAt: string;
 }
@@ -78,9 +79,20 @@ export const entriesApi = baseApi.injectEndpoints({
     saveMood: builder.mutation<{ value: MoodValue }, { id: number; value: MoodValue }>({
       query: ({ id, value }) => ({ url: `/entries/${id}/mood`, method: 'POST', body: { value } }),
     }),
+    getGoodEntries: builder.query<{ count: number; quote: string | null }, void>({
+      query: () => '/entries/good',
+      providesTags: ['GoodJar'],
+    }),
+    saveGoodEntry: builder.mutation<{ savedGood: true }, number>({
+      query: (id) => ({ url: `/entries/${id}/good`, method: 'POST' }),
+      invalidatesTags: (_result, error, id) => error ? [] : ['GoodJar', { type: 'Entries', id }],
+    }),
+    getGoodMemory: builder.query<{ quote: string | null }, number>({
+      query: (id) => `/entries/${id}/good-memory`,
+    }),
     deleteEntry: builder.mutation<{ message: string }, number>({
       query: (id) => ({ url: `/entries/${id}`, method: 'DELETE' }),
-      invalidatesTags: [{ type: 'Entries', id: 'LIST' }],
+      invalidatesTags: (_result, error, id) => error ? [] : ['GoodJar', { type: 'Entries', id }, { type: 'Entries', id: 'LIST' }],
     }),
     openAdvice: builder.mutation<Advice, AdviceAction>({
       query: ({ id, entryId }) => ({ url: `/advice/${encodeURIComponent(id)}/open`, method: 'POST', body: { entryId } }),
@@ -95,5 +107,6 @@ export const entriesApi = baseApi.injectEndpoints({
 
 export const {
   useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useSaveMoodMutation, useDeleteEntryMutation,
+  useGetGoodEntriesQuery, useSaveGoodEntryMutation, useLazyGetGoodMemoryQuery,
   useOpenAdviceMutation, useRateAdviceMutation,
 } = entriesApi;

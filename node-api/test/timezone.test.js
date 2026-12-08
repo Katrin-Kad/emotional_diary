@@ -64,7 +64,7 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
     assert.deepEqual(entries.rows.map((entry) => entry.created_at), ['2020-06-05 19:30:00', '2020-06-05 21:30:00']);
     assert.deepEqual(await runMigrations(client, { directory }), ['002_user_timezone']);
   });
-  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown', '005_response_log']);
+  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown', '005_response_log', '006_saved_good_entries']);
 
   process.env.DATABASE_URL = connectionString;
   process.env.JWT_SECRET = 'timezone-test-only';

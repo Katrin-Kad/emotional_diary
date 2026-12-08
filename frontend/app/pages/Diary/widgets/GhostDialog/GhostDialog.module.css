@@ -107,6 +107,7 @@
 .close,
 .retry { justify-self: start; }
 .error { color: #b42318; }
+.memoryLink { color: var(--muted); font-weight: 500; text-align: left; }
 
 .dots { display: inline-flex; gap: 4px; }
 .dots i { width: 7px; height: 7px; background: #b4bac8; border-radius: 50%; }

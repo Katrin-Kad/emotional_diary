@@ -16,6 +16,8 @@ import { useGetEntriesQuery, type CreateEntryRequest, type Entry } from '../../s
 import { getEmotion } from '../../shared/helpers/emotions';
 import styles from './Diary.module.css';
 
+const BREATH_DURATION_MS = 30_000;
+
 export default function Diary() {
   const timezone = useAppSelector((state) => state.auth.timezone);
   const [now, setNow] = useState(() => new Date());
@@ -26,6 +28,7 @@ export default function Diary() {
   const { data: latest } = useGetEntriesQuery({ limit: 1, withEmotion: true });
   const selectedDate = date === undefined ? today : date;
   const [draft, setDraft] = useState<CreateEntryRequest>({ text: '', tag: null });
+  const [exercise, setExercise] = useState<{ entryId: number; active: boolean }>();
   const greetingElement = useRef<HTMLElement>(null);
   const flow = useGhostDialog(() => {
     setDraft({ text: '', tag: null });
@@ -34,11 +37,21 @@ export default function Diary() {
   const { dialog } = flow;
   const step = dialog?.step;
   const effect = dialog?.step === 'react' ? dialog.effect : null;
+  const currentExercise = dialog?.step === 'react' && dialog.entryId === exercise?.entryId ? exercise : undefined;
+  const breathing = currentExercise?.active ?? false;
+  const ghostState = breathing && effect ? 'breath' : step === 'think' ? 'think'
+    : effect && !currentExercise ? 'react' : 'idle';
   const lastEmotion = latest?.data[0]?.emotion;
   const placeholder = dialog?.step === 'react' ? dialog.placeholder
     : lastEmotion ? getEmotion(lastEmotion).placeholder : undefined;
 
   useEffect(preloadGhostPosters, []);
+
+  useEffect(() => {
+    if (!currentExercise?.active) return;
+    const timer = setTimeout(() => setExercise({ ...currentExercise, active: false }), BREATH_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [currentExercise]);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15_000);
@@ -73,12 +86,13 @@ export default function Diary() {
       )}
       <section className={styles.greeting} aria-label="Призрак" ref={greetingElement}>
         <div className={styles.greetingGhost}>
-          <Ghost size={116} state={effect ? 'react' : step === 'think' ? 'think' : 'idle'}
+          <Ghost size={116} state={ghostState}
             emotion={dialog?.step === 'react' ? dialog.emotion : undefined} reactionId={effect?.startedAt} />
         </div>
         {dialog ? (
           <GhostDialog dialog={dialog} send={flow.send} showPicker={flow.showPicker} back={flow.back}
-            retry={flow.retry} continueAfterCare={flow.continueAfterCare} close={closeDialog} />
+            retry={flow.retry} continueAfterCare={flow.continueAfterCare} close={closeDialog}
+            breathing={breathing} startBreathing={(entryId) => setExercise({ entryId, active: true })} />
         ) : <div>
           <h1 id="diary-greeting">{greeting(now, timezone)}</h1>
           <p>Как прошёл день? Запиши пару слов — Аффекта определит эмоцию.</p>
