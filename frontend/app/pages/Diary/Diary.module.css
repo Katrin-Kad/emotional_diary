@@ -187,17 +187,6 @@
 
 .sideHeading { gap: 12px; }
 
-.sparkles {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  place-items: center;
-  flex: none;
-  border-radius: 12px;
-  color: var(--accent-deep);
-  background: var(--accent-soft);
-}
-
 @media (min-width: 1000px) {
   .diary {
     grid-template-columns: minmax(0, 1fr) 340px;

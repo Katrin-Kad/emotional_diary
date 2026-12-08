@@ -4,7 +4,7 @@ import { Button, Card, EmotionChip } from '../../../../components/ui';
 import { getEmotion } from '../../../../shared/helpers/emotions';
 import { useGetEntriesQuery, type Entry } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import { displayDay, displayTime } from '../../diaryDates';
+import { displayDay, displayHistoryTimestamp, displayTime } from '../../diaryDates';
 import styles from './EntriesList.module.css';
 
 interface EntriesListProps {
@@ -51,6 +51,8 @@ export default function EntriesList({ date, today, timezone, onShowAll, onShowTo
       ) : entries.map((entry) => {
         const confirmed = entry.confirm === 'yes' || entry.confirm === 'own';
         const color = entry.emotion ? getEmotion(entry.emotion).color : 'var(--line)';
+        const createdAt = new Date(entry.createdAt);
+        const timestamp = date === null ? displayHistoryTimestamp(createdAt, timezone, today) : displayTime(createdAt, timezone);
         return (
           <Card key={entry.id} className={styles.entry} style={{ '--entry-color': color } as CSSProperties}>
             <div className={styles.body}>
@@ -58,7 +60,7 @@ export default function EntriesList({ date, today, timezone, onShowAll, onShowTo
                 <div className={styles.labels}>
                   {entry.emotion && <EmotionChip emotion={entry.emotion} />}
                   {entry.tags.map((tag) => <span key={tag} className={styles.tag}>{tag}</span>)}
-                  <time dateTime={entry.createdAt}>{displayTime(new Date(entry.createdAt), timezone)}</time>
+                  <time dateTime={entry.createdAt}>{timestamp}</time>
                 </div>
                 <button type="button" className={styles.edit} aria-label="Уточнить эмоцию" onClick={() => onSelect(entry, true)}>
                   <IconPencil size={17} aria-hidden="true" />

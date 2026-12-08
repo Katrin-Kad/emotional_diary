@@ -36,6 +36,7 @@ function installApi(initialEntries: Entry[] = [], {
   help?: Extract<CreateEntryResult, { alarm: true }>['help'];
 } = {}) {
   const entries = [...initialEntries];
+  const saved = initialEntries.filter((entry) => entry.savedGood);
   const writes: { method: string; path: string; body: Record<string, unknown> }[] = [];
   let pending: Entry | undefined;
 
@@ -64,6 +65,22 @@ function installApi(initialEntries: Entry[] = [], {
         (!date || localDate(timezone, new Date(entry.createdAt)) === date) && (!withEmotion || entry.emotion),
       );
       return Response.json({ timezone, data: filtered.slice(0, limit), pagination: { page: 1, limit, total: filtered.length } });
+    }
+    if (request.method === 'GET' && url.pathname === '/entries/good') {
+      return Response.json({ count: saved.length, quote: saved[0]?.text ?? null });
+    }
+    if (request.method === 'GET' && url.pathname === '/entries/8/good-memory') {
+      return Response.json({ quote: saved[0]?.text ?? null });
+    }
+    if (request.method === 'POST' && url.pathname.endsWith('/good')) {
+      writes.push({ method: request.method, path: url.pathname, body: {} });
+      const entry = entries.find(({ id }) => url.pathname === `/entries/${id}/good`);
+      if (!entry) return Response.json({}, { status: 404 });
+      if (!entry.savedGood) {
+        entry.savedGood = true;
+        saved.unshift(entry);
+      }
+      return Response.json({ savedGood: true });
     }
     const body = await request.json() as {
       text?: string; tag?: string; emotion?: Entry['emotion']; confirm?: Entry['confirm'];
@@ -118,7 +135,7 @@ function installApi(initialEntries: Entry[] = [], {
 }
 
 function makeEntry(id: number, text: string, emotion: Entry['emotion'], confirm: Entry['confirm'], time: Date, tags: string[] = []): Entry {
-  return { id, text, emotion, confirm, score: 0.9, recommendation: null, advice: null, tags, createdAt: time.toISOString() };
+  return { id, text, emotion, confirm, score: 0.9, recommendation: null, advice: null, savedGood: false, tags, createdAt: time.toISOString() };
 }
 
 function openDiary() {
@@ -137,6 +154,7 @@ function openDiary() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 test('asks before confirming the guess, preserves the placeholder and masks the quote and record', async () => {
@@ -298,6 +316,81 @@ test('offers an optional mood question after a short wait without advice', async
   await user.click(within(question).getByRole('button', { name: 'Закрыть' }));
   expect(screen.queryByRole('region', { name: 'Как ты сейчас?' })).toBeNull();
 }, 10000);
+
+test('saves a happy entry in the jar and shows the saved state in the entry details', async () => {
+  const writes = installApi([], { guess: 'счастье' });
+  const user = userEvent.setup();
+  openDiary();
+  await fillDraft(user);
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+  const ghost = within(screen.getByRole('region', { name: 'Призрак' }));
+  await user.click(await ghost.findByRole('button', { name: 'В копилку хорошего' }));
+  expect((await ghost.findByRole('button', { name: 'В копилке хорошего' }) as HTMLButtonElement).disabled).toBe(true);
+  const aside = within(screen.getByRole('complementary', { name: 'Дополнительно' }));
+  expect((await aside.findByText('«Синтетический ответ»')).classList.contains('ym-hide-content')).toBe(true);
+  await user.click(screen.getByRole('button', { name: 'Открыть запись' }));
+  expect(await screen.findByRole('button', { name: 'В копилке хорошего' })).toBeTruthy();
+  expect(writes.filter(({ path }) => path.endsWith('/good'))).toHaveLength(1);
+});
+
+test.each([true, false])('allows a memory only after rating and only with a saved quote (%s)', async (hasQuote) => {
+  const savedEntry = { ...makeEntry(2, 'Хороший тестовый момент', 'счастье', 'own', new Date()), savedGood: true };
+  installApi(hasQuote ? [savedEntry] : [], {
+    advice: { id: 'test:memory', text: 'Тестовый совет', opened: false, rating: null },
+  });
+  const user = userEvent.setup();
+  openDiary();
+  await fillDraft(user);
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+  const ghost = within(screen.getByRole('region', { name: 'Призрак' }));
+  const linkName = 'Вспомнить хороший момент';
+  expect(ghost.queryByRole('button', { name: linkName })).toBeNull();
+  await user.click(await ghost.findByRole('button', { name: 'Есть совет на такой случай' }));
+  expect(ghost.queryByRole('button', { name: linkName })).toBeNull();
+  await user.click(await ghost.findByRole('button', { name: 'Не очень' }));
+  await ghost.findByText('Понял. В следующий раз предложу другой.');
+  if (hasQuote) {
+    await user.click(await ghost.findByRole('button', { name: linkName }));
+    const memory = await ghost.findByText('Из твоей копилки: «Хороший тестовый момент»');
+    expect(memory.classList.contains('ym-hide-content')).toBe(true);
+    expect(ghost.queryByRole('button', { name: linkName })).toBeNull();
+  } else {
+    expect(ghost.queryByRole('button', { name: linkName })).toBeNull();
+  }
+});
+
+test('starts breathing only on request during the response to fear', async () => {
+  installApi([], { guess: 'страх' });
+  const user = userEvent.setup();
+  openDiary();
+  await fillDraft(user);
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+  const start = await screen.findByRole('button', { name: 'Подышать вместе' });
+  expect(document.querySelector('[data-ghost-state="breath"]')).toBeNull();
+  await user.click(start);
+  expect(document.querySelector('[data-ghost-state="breath"]')).toBeTruthy();
+  expect(screen.getByText('Вдох — 4 секунды, выдох — 6 секунд')).toBeTruthy();
+});
+
+test('shows dates in history and the year only across the local year boundary', async () => {
+  vi.useFakeTimers({ toFake: ['Date'] });
+  vi.setSystemTime(new Date('2026-01-01T22:00:00Z'));
+  installApi([
+    makeEntry(3, 'Запись за выбранный день', 'страх', 'yes', new Date('2026-01-01T22:00:00Z')),
+    makeEntry(2, 'После местной полуночи', 'страх', 'yes', new Date('2025-12-31T21:05:00Z')),
+    makeEntry(1, 'Перед местной полуночью', 'страх', 'yes', new Date('2025-12-31T20:55:00Z')),
+  ]);
+  const user = userEvent.setup();
+  openDiary();
+  const day = within(await screen.findByRole('region', { name: 'Сегодня' }));
+  expect(await day.findByText('01:00')).toBeTruthy();
+  expect(day.queryByText('2 января, 01:00')).toBeNull();
+  await user.click(day.getByRole('button', { name: 'Все записи' }));
+  const history = within(await screen.findByRole('region', { name: 'Все записи' }));
+  expect(await history.findByText('2 января, 01:00')).toBeTruthy();
+  expect(history.getByText('1 января, 00:05')).toBeTruthy();
+  expect(history.getByText('31 декабря 2025, 23:55')).toBeTruthy();
+});
 
 test('keeps the form locked and delays the effect until the server confirms the chosen emotion', async () => {
   let releaseCreate = () => {};

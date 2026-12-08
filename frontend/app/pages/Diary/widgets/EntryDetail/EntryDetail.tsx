@@ -17,6 +17,7 @@ import { useAppSelector } from '../../../../shared/store/hooks';
 import { useConfirmEntryMutation, useDeleteEntryMutation, type Entry } from '../../../../shared/api/entries/entriesApi';
 import styles from './EntryDetail.module.css';
 import AdviceCard from '../AdviceCard/AdviceCard';
+import SaveGoodButton from '../GoodJar/SaveGoodButton';
 
 type TablerIconComponent = typeof IconStar;
 
@@ -124,6 +125,7 @@ export default function EntryDetail({ entry, refine, onBack }: EntryDetailProps)
               ))}
             </div>
           )}
+          {!refine && <SaveGoodButton entryId={entry.id} savedGood={entry.savedGood} />}
         </div>
 
         {refine ? (

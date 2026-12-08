@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Button, Chip } from '../../../../components/ui';
-import { useSaveMoodMutation, type Advice, type MoodValue } from '../../../../shared/api/entries/entriesApi';
+import {
+  useGetGoodEntriesQuery, useLazyGetGoodMemoryQuery, useSaveMoodMutation, type Advice, type MoodValue,
+} from '../../../../shared/api/entries/entriesApi';
+import { getApiErrorMessage } from '../../../../shared/helpers/errors';
+import type { Emotion } from '../../../../shared/helpers/emotions';
 import AdviceCard from '../AdviceCard/AdviceCard';
+import SaveGoodButton from '../GoodJar/SaveGoodButton';
+import jarStyles from '../GoodJar/GoodJar.module.css';
 import styles from './GhostDialog.module.css';
 
 const MOODS = [
@@ -10,17 +16,24 @@ const MOODS = [
   { value: 1, label: 'Легче' },
 ] as const;
 
-export default function DiaryFollowup({ advice, entryId, onClose }: {
+export default function DiaryFollowup({ advice, entryId, emotion, breathing, onStartBreathing, onClose }: {
   advice: Advice | null;
   entryId: number;
+  emotion: Emotion;
+  breathing: boolean;
+  onStartBreathing: () => void;
   onClose: () => void;
 }) {
   const [startedAt] = useState(Date.now);
   const [opened, setOpened] = useState(advice?.opened ?? false);
-  const [visible, setVisible] = useState(Boolean(advice?.rating));
+  const [rated, setRated] = useState(Boolean(advice?.rating));
+  const [visible, setVisible] = useState(rated);
   const [submitted, setSubmitted] = useState<MoodValue>();
   const [retryValue, setRetryValue] = useState<MoodValue>();
   const [saveMood, save] = useSaveMoodMutation();
+  const canRemember = rated && (emotion === 'грусть' || emotion === 'страх' || emotion === 'гнев');
+  const { data: jar } = useGetGoodEntriesQuery(undefined, { skip: !canRemember });
+  const [loadMemory, memory] = useLazyGetGoodMemoryQuery();
 
   useEffect(() => {
     if (visible) return;
@@ -43,7 +56,21 @@ export default function DiaryFollowup({ advice, entryId, onClose }: {
   return (
     <>
       {advice && <AdviceCard advice={advice} entryId={entryId}
-        onOpened={() => setOpened(true)} onRated={() => setVisible(true)} />}
+        onOpened={() => setOpened(true)} onRated={() => { setRated(true); setVisible(true); }} />}
+      {(emotion === 'счастье' || emotion === 'энтузиазм') && <SaveGoodButton entryId={entryId} />}
+      {emotion === 'страх' && (
+        <Chip className={jarStyles.action} aria-disabled={breathing} onClick={breathing ? undefined : onStartBreathing}>
+          <span aria-live="polite">{breathing ? 'Вдох — 4 секунды, выдох — 6 секунд' : 'Подышать вместе'}</span>
+        </Chip>
+      )}
+      {canRemember && Boolean(jar?.count) && !memory.data && (
+        <button className={`${styles.retry} ${styles.memoryLink}`} type="button" disabled={memory.isFetching}
+          onClick={() => { void loadMemory(entryId); }}>Вспомнить хороший момент</button>
+      )}
+      {memory.isError && <p className={styles.error} role="alert">{getApiErrorMessage(memory.error)}</p>}
+      {memory.data?.quote && (
+        <blockquote className={`${jarStyles.quote} ym-hide-content`}>Из твоей копилки: «{memory.data.quote}»</blockquote>
+      )}
       {visible && (
         <section className={submitted === undefined ? styles.mood : `${styles.mood} ${styles.moodResult}`}
           aria-label="Как ты сейчас?">
