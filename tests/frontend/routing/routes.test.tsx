@@ -1,22 +1,23 @@
+// Маршруты. Проверяем доступ к страницам, ссылки, мобильное меню, Метрику и очистку кэша при выходе.
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { RouteConfigEntry } from '@react-router/dev/routes';
 import { createMemoryRouter, RouterProvider, type RouteObject } from 'react-router';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import Root from './root';
-import routeConfig from './routes';
-import { entriesApi } from './shared/api/entries/entriesApi';
-import { YM_ID } from './shared/helpers/ym';
-import { store } from './shared/store';
-import { setSession } from './shared/store/auth/authSlice';
+import Root from '../../../frontend/app/root';
+import routeConfig from '../../../frontend/app/routes';
+import { entriesApi } from '../../../frontend/app/shared/api/entries/entriesApi';
+import { YM_ID } from '../../../frontend/app/shared/helpers/ym';
+import { store } from '../../../frontend/app/shared/store';
+import { setSession } from '../../../frontend/app/shared/store/auth/authSlice';
 
 const modules = import.meta.glob<{ default: React.ComponentType }>(
-  ['./routes/*.tsx', './pages/{Auth,Diary,Profile,Stats}/*.tsx', '!./pages/**/*.test.tsx', './components/AppShell/AppShell.tsx'],
+  ['../../../frontend/app/routes/*.tsx', '../../../frontend/app/pages/{Auth,Diary,Profile,Stats}/*.tsx', '../../../frontend/app/components/AppShell/AppShell.tsx'],
   { eager: true },
 );
 
 function toRoute(entry: RouteConfigEntry): RouteObject {
-  const Component = modules[`./${entry.file}`].default;
+  const Component = modules[`../../../frontend/app/${entry.file}`].default;
   if (entry.index) return { index: true, Component };
   return { path: entry.path, Component, children: entry.children?.map(toRoute) };
 }

@@ -1,5 +1,6 @@
+// Календарные даты. Проверяем границы суток и расчёт даты месяц назад по часовому поясу.
 import { afterEach, expect, test, vi } from 'vitest';
-import { localDate, monthAgo } from './date';
+import { localDate, monthAgo } from '../../../frontend/app/shared/helpers/date';
 
 afterEach(() => vi.useRealTimers());
 

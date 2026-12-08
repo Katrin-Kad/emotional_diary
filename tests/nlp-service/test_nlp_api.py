@@ -1,3 +1,4 @@
+# Сервис NLP. Проверяем метки, нормализацию оценок, ограничение длины и ответ при сбое модели.
 import asyncio
 import importlib.util
 import sys
@@ -28,7 +29,7 @@ def load_app(monkeypatch, backend_name):
     classifier.model.config.max_position_embeddings = 512
     transformers.pipeline = Mock(return_value=classifier)
     spec = importlib.util.spec_from_file_location(
-        "nlp_app_for_tests", Path(__file__).resolve().parents[1] / "app.py"
+        "nlp_app_for_tests", Path(__file__).resolve().parents[2] / "nlp-service" / "app.py"
     )
     module = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, "transformers", transformers)

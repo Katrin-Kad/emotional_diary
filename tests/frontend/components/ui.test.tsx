@@ -1,8 +1,9 @@
+// Базовые элементы интерфейса. Проверяем управление с клавиатуры, подписи и состояния полей и кнопок.
 import { useState } from 'react';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, test, vi } from 'vitest';
-import { Button, Chip, EmotionChip, RadioCard, Segmented, TextField, Toggle } from './index';
+import { Button, Chip, EmotionChip, RadioCard, Segmented, TextField, Toggle } from '../../../frontend/app/components/ui/index';
 
 afterEach(() => {
   cleanup();

@@ -6,8 +6,8 @@
     "start": "node src/server.js",
     "dev": "nodemon src/server.js",
     "migrate": "node src/db/migrate.js",
-    "test": "node --test",
-    "lint": "eslint src test eslint.config.mjs"
+    "test": "node --test ../tests/node-api/*.test.js",
+    "lint": "cd .. && eslint --config node-api/eslint.config.mjs node-api/src tests/node-api node-api/eslint.config.mjs"
   },
   "dependencies": {
     "axios": "^1.6.0",

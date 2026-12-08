@@ -1,6 +1,8 @@
+// Шаг заботы. Проверяем нормализацию и отличаем прямые высказывания о риске от неоднозначных фраз и цитат.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { hasDirectRisk, normalizeAlarmText } = require('../src/services/entryAlarm');
+const { requireApi } = require('./support');
+const { hasDirectRisk, normalizeAlarmText } = requireApi('./src/services/entryAlarm');
 
 test('normalizes case, ё and repeated whitespace without marking ambiguous phrases', () => {
   assert.equal(normalizeAlarmText(' Лучше  без мЕня '), 'лучше без меня');

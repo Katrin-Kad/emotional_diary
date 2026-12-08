@@ -1,3 +1,4 @@
+// API записей. Проверяем подтверждение и уточнение эмоций, статистику, советы, заботу, копилку и журнал отклика.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { once } = require('node:events');
@@ -6,18 +7,19 @@ const { createServer } = require('node:http');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const jwt = require('jsonwebtoken');
-const neo4j = require('neo4j-driver');
-const { Client } = require('pg');
-const request = require('supertest');
-const { runMigrations } = require('../src/db/migrate');
-const { recordResponse, settleReturns } = require('../src/services/responseLog');
-const help = require('../src/config/help.ru.json');
+const { apiDirectory, requireApi } = require('./support');
+const jwt = requireApi('jsonwebtoken');
+const neo4j = requireApi('neo4j-driver');
+const { Client } = requireApi('pg');
+const request = requireApi('supertest');
+const { runMigrations } = requireApi('./src/db/migrate');
+const { recordResponse, settleReturns } = requireApi('./src/services/responseLog');
+const help = requireApi('./src/config/help.ru.json');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 
 test('Swagger publishes the two-step diary API', async () => {
-  const { paths, components } = require('../src/swagger');
+  const { paths, components } = requireApi('./src/swagger');
   assert.ok(paths['/entries'].post.requestBody.content['application/json'].schema.properties.tag);
   assert.ok(paths['/entries'].post.responses[201]);
   assert.ok(paths['/entries/{id}/confirm'].patch.responses[404]);
@@ -50,7 +52,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
   const directory = await mkdtemp(join(tmpdir(), 'affecta-entries-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
   for (const name of ['001_baseline.sql', '002_user_timezone.sql']) {
-    await copyFile(join(__dirname, '../migrations', name), join(directory, name));
+    await copyFile(join(apiDirectory, 'migrations', name), join(directory, name));
   }
   await runMigrations(client, { directory });
   const { rows: [owner, other] } = await client.query(
@@ -98,13 +100,14 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
   t.mock.method(neo4j, 'driver', () => ({
     session: () => ({ run: queryGraph, close: async () => {} }),
   }));
-  t.after(() => require('../src/db').end());
-  const api = request(require('../src/app'));
+  t.after(() => requireApi('./src/db').end());
+  const api = request(requireApi('./src/app'));
   const tokenFor = (id) => jwt.sign({ id }, process.env.JWT_SECRET);
   const authenticated = (method, path, id = owner.id) => api[method](path).set('Cookie', `token=${tokenFor(id)}`);
   const create = (body, userId) => authenticated('post', '/entries', userId).send({ text: 'synthetic entry', ...body });
   const confirm = (id, body, userId) => authenticated('patch', `/entries/${id}/confirm`, userId).send(body);
 
+  // Уже сохранённые записи, первичное подтверждение и уточнение эмоции.
   await t.test('legacy entries retain their final emotion, score and recommendation', async () => {
     const { body } = await authenticated('get', '/entries?date=2020-06-05').expect(200);
     assert.equal(body.pagination.total, 1);
@@ -176,6 +179,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.ok(saved.rows[0].confirmed_at instanceof Date);
   });
 
+  // Сохранение при низкой уверенности и недоступности NLP.
   await t.test('the server determines low confidence, validates tags, and supports answering later', async () => {
     const count = () => client.query('SELECT COUNT(*) FROM entries').then(({ rows }) => rows[0].count);
     const before = await count();
@@ -222,6 +226,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal((await authenticated('get', `/entries/${body.id}`).expect(200)).body.emotion, 'гнев');
   });
 
+  // Статистика по местным дням и порядок выдачи советов.
   await t.test('the diary week ranks three final emotions for each of seven local dates', async () => {
     await client.query(
       `INSERT INTO entries (user_id, text, emotion_nlp, emotion_final, status, created_at)
@@ -299,6 +304,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.deepEqual(parallel.map(({ advice }) => advice.id).sort(), ['test-0', 'test-1']);
   });
 
+  // Доступ владельца к копилке и отбор цитаты после оценки совета.
   await t.test('good jar saves once, orders by save time and only shares the owner’s rated memories', async () => {
     await authenticated('get', '/entries/good').expect(200, { count: 0, quote: null });
     graphAdvice = [{ id: 'memory-advice', text: 'Synthetic sad advice', emotion: 'грусть', tag: null }];
@@ -331,6 +337,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     await authenticated('get', '/entries/good').expect(200, { count: 1, quote: latestText });
   });
 
+  // Шаг заботы и журнал отклика без текста записи.
   await t.test('care is independent of NLP and only matching entries can record the care step', async () => {
     const { body: ordinary } = await create({ text: 'Лучше  без мЕня' }).expect(201);
     assert.equal(ordinary.alarm, false);
@@ -403,6 +410,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     await authenticated('post', `/entries/${later.id}/mood`).send({ value: 1 }).expect(404);
   });
 
+  // Возврат в дневник считается в пределах 24 часов от первого подтверждения.
   await t.test('return uses the original confirmation, same owner and the full 24-hour window', async () => {
     async function addEntry(userId, createdAt, confirmedAt = null) {
       const { rows: [{ id }] } = await client.query(

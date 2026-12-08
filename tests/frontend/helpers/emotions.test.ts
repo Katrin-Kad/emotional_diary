@@ -1,5 +1,6 @@
+// Словарь эмоций. Проверяем названия, оформление и соответствие ресурсов для всех эмоций.
 import { expect, test } from 'vitest';
-import { EMOTIONS, emotionCssVariables, getEmotion } from './emotions';
+import { EMOTIONS, emotionCssVariables, getEmotion } from '../../../frontend/app/shared/helpers/emotions';
 
 test('contains the seven stable IDs and design labels', () => {
   expect(EMOTIONS.map(({ id, label }) => [id, label])).toEqual([

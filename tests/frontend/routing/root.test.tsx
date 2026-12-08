@@ -1,7 +1,8 @@
+// Корень приложения. Проверяем, что дочерняя страница отрисовывается после запуска приложения.
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, expect, test } from 'vitest';
-import Root from './root';
+import Root from '../../../frontend/app/root';
 
 afterEach(cleanup);
 

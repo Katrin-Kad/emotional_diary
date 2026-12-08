@@ -1,8 +1,9 @@
+// Призрак. Проверяем выбор анимации и постера, предварительную загрузку и режим уменьшения движения.
 import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
-import type { Emotion } from '../../shared/helpers/emotions';
-import Ghost from './Ghost';
-import { GHOST_MOTION_QUERY, preloadGhostPosters, preloadGhostReaction } from './ghostAssets';
+import type { Emotion } from '../../../frontend/app/shared/helpers/emotions';
+import Ghost from '../../../frontend/app/components/Ghost/Ghost';
+import { GHOST_MOTION_QUERY, preloadGhostPosters, preloadGhostReaction } from '../../../frontend/app/components/Ghost/ghostAssets';
 
 const cases: [Emotion, string | null][] = [
   ['счастье', 'happy'],

@@ -1,9 +1,10 @@
+// Оформление отклика. Проверяем применение и сброс темы после эмоциональной реакции.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { applyTheme, resetTheme } from './theme';
+import { applyTheme, resetTheme } from '../../../frontend/app/shared/helpers/theme';
 
 const variant = vi.hoisted(() => ({ emotional: true }));
 
-vi.mock('./variant', () => ({
+vi.mock('../../../frontend/app/shared/helpers/variant', () => ({
   get isEmotionalUI() {
     return variant.emotional;
   },

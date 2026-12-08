@@ -1,11 +1,12 @@
+// Логотип. Проверяем кириллический бренд и его отображение в шапке и формах входа.
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, expect, test } from 'vitest';
-import Auth from '../../pages/Auth/Auth';
-import { store } from '../../shared/store';
-import AppShell from '../AppShell/AppShell';
+import Auth from '../../../frontend/app/pages/Auth/Auth';
+import { store } from '../../../frontend/app/shared/store';
+import AppShell from '../../../frontend/app/components/AppShell/AppShell';
 
 afterEach(cleanup);
 

@@ -1,6 +1,7 @@
+// Приватность Метрики. Проверяем параметры событий, очистку адресов и отключение карты кликов.
 import { afterEach, expect, test, vi } from 'vitest';
-import { VARIANT } from './variant';
-import { initMetrica, ym, YM_ID } from './ym';
+import { VARIANT } from '../../../frontend/app/shared/helpers/variant';
+import { initMetrica, ym, YM_ID } from '../../../frontend/app/shared/helpers/ym';
 
 afterEach(() => vi.unstubAllGlobals());
 

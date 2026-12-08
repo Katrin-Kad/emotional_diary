@@ -1,12 +1,14 @@
+// Связь API с NLP. Проверяем передачу эмоций и оценок, а также обработку тайм-аута и недоступности модели.
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { createServer } = require('node:http');
 const { performance } = require('node:perf_hooks');
 const { test } = require('node:test');
-const cookieParser = require('cookie-parser');
-const express = require('express');
-const jwt = require('jsonwebtoken');
-const request = require('supertest');
+const { requireApi } = require('./support');
+const cookieParser = requireApi('cookie-parser');
+const express = requireApi('express');
+const jwt = requireApi('jsonwebtoken');
+const request = requireApi('supertest');
 
 test('emotion analysis passes through the model response and bounds outages', async (t) => {
   const scores = {
@@ -48,7 +50,7 @@ test('emotion analysis passes through the model response and bounds outages', as
 
   const app = express();
   app.use(express.json(), cookieParser());
-  app.use('/analyze-emotion', require('../src/routes/analyzeEmotion'));
+  app.use('/analyze-emotion', requireApi('./src/routes/analyzeEmotion'));
   const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
   const analyze = () => request(app)
     .post('/analyze-emotion')

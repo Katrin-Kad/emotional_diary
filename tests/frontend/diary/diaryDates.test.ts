@@ -1,5 +1,6 @@
+// Даты дневника. Проверяем приветствия при смене времени суток в часовом поясе дневника.
 import { expect, test } from 'vitest';
-import { greeting } from './diaryDates';
+import { greeting } from '../../../frontend/app/pages/Diary/diaryDates';
 
 test('greets according to the diary timezone, with night ending at 05:00', () => {
   const timezone = 'Europe/Moscow';

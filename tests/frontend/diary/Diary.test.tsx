@@ -1,19 +1,20 @@
+// Дневник. Проверяем сохранение, ответы призраку, заботу, советы, копилку, историю, уточнение и удаление.
 import { configureStore } from '@reduxjs/toolkit';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
-import { baseApi } from '../../shared/api/baseApi';
-import type { Advice, AdviceRating, CreateEntryResult, Entry, MoodValue } from '../../shared/api/entries/entriesApi';
-import { statsApi } from '../../shared/api/stats/statsApi';
-import { getEmotion } from '../../shared/helpers/emotions';
-import { localDate } from '../../shared/helpers/date';
-import auth, { setSession } from '../../shared/store/auth/authSlice';
-import Diary from './Diary';
-import DiaryEntryRoute from './DiaryEntryRoute';
-import DiaryHistory from './DiaryHistory';
-import { shiftDay } from './diaryDates';
+import { baseApi } from '../../../frontend/app/shared/api/baseApi';
+import type { Advice, AdviceRating, CreateEntryResult, Entry, MoodValue } from '../../../frontend/app/shared/api/entries/entriesApi';
+import { statsApi } from '../../../frontend/app/shared/api/stats/statsApi';
+import { getEmotion } from '../../../frontend/app/shared/helpers/emotions';
+import { localDate } from '../../../frontend/app/shared/helpers/date';
+import auth, { setSession } from '../../../frontend/app/shared/store/auth/authSlice';
+import Diary from '../../../frontend/app/pages/Diary/Diary';
+import DiaryEntryRoute from '../../../frontend/app/pages/Diary/DiaryEntryRoute';
+import DiaryHistory from '../../../frontend/app/pages/Diary/DiaryHistory';
+import { shiftDay } from '../../../frontend/app/pages/Diary/diaryDates';
 
 const timezone = 'Europe/Moscow';
 const today = localDate(timezone);
@@ -208,6 +209,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+// Сохранение записи, подтверждение эмоции и маскировка текста.
 test('asks before confirming the guess, preserves the placeholder and masks the quote and record', async () => {
   const writes = installApi();
   const user = userEvent.setup();
@@ -271,6 +273,7 @@ const fillDraft = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.click(screen.getByRole('button', { name: 'Сохранить запись' }));
 };
 
+// Помощь появляется только по сигналу сервера для текущей записи.
 test('shows care before asking about emotion and keeps the response calm through a retry', async () => {
   const writes = installApi([], {
     failFirstConfirmation: true,
@@ -316,6 +319,7 @@ test('does not show help based on a diary history of difficult emotions', async 
   expect(screen.queryByText('Последние две недели в записях чаще тяжело')).toBeNull();
 });
 
+// Совет и вопрос о настроении после успешного подтверждения.
 test('opens advice after confirmation and shows its saved rating in the diary after reopening', async () => {
   const writes = installApi([], {
     failFirstMood: true,
@@ -368,6 +372,7 @@ test('offers an optional mood question after a short wait without advice', async
   expect(screen.queryByRole('region', { name: 'Как ты сейчас?' })).toBeNull();
 }, 10000);
 
+// Копилка, воспоминание после оценки совета и дыхание по запросу.
 test('saves a happy entry in the jar and shows the saved state in the entry details', async () => {
   const writes = installApi([], { guess: 'счастье' });
   const user = userEvent.setup();
@@ -423,6 +428,7 @@ test('starts breathing only on request during the response to fear', async () =>
   expect(screen.getByText('Вдох — 4 секунды, выдох — 6 секунд')).toBeTruthy();
 });
 
+// Отображение дат по часовому поясу дневника на границе года.
 test('shows dates in history and the year only across the local year boundary', async () => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-01-01T22:00:00Z'));
@@ -443,6 +449,7 @@ test('shows dates in history and the year only across the local year boundary', 
   expect(history.getByText('31 декабря 2025, 23:55')).toBeTruthy();
 });
 
+// Переходы диалога, пока сервер создаёт запись или сохраняет выбранную эмоцию.
 test('keeps the form locked and delays the effect until the server confirms the chosen emotion', async () => {
   let releaseCreate = () => {};
   let releaseConfirm = () => {};
@@ -517,6 +524,7 @@ test.each(['грусть', null] as const)('can answer later with guess %s and n
   close();
 });
 
+// Дни, порции истории и возврат из карточки без потери фильтра.
 test('selects a day and refines an entry that was saved without a guess', async () => {
   const earlier = shiftDay(today, -1);
   const writes = installApi([
@@ -593,6 +601,7 @@ test('returns from a record without duplicating history in browser navigation', 
   expect(screen.queryByRole('region', { name: 'Все записи' })).toBeNull();
 });
 
+// Изменения записи и статистики, отмена и повтор удаления.
 test('refinement refreshes the diary list, week and already cached analytics', async () => {
   const writes = installApi([makeEntry(2, 'Запись для уточнения', 'грусть', 'later', new Date())]);
   const user = userEvent.setup();

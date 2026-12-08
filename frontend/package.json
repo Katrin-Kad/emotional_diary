@@ -6,9 +6,9 @@
     "dev": "react-router dev",
     "build": "react-router build",
     "preview": "vite preview",
-    "typecheck": "react-router typegen && tsc",
+    "typecheck": "react-router typegen && tsc && tsc --project tsconfig.tests.json",
     "test": "vitest run",
-    "lint": "eslint .",
+    "lint": "cd .. && eslint --config frontend/eslint.config.mjs frontend tests/frontend",
     "shots": "node ../tools/shots.mjs"
   },
   "dependencies": {

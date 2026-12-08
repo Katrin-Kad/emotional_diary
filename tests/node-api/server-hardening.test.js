@@ -1,14 +1,16 @@
+// Защита API. Проверяем ограничения запросов, куки сессии, ответы Swagger и запуск с настройками.
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const axios = require('axios');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
-const neo4j = require('neo4j-driver');
-const request = require('supertest');
+const { requireApi } = require('./support');
+const axios = requireApi('axios');
+const bcrypt = requireApi('bcrypt');
+const jwt = requireApi('jsonwebtoken');
+const neo4j = requireApi('neo4j-driver');
+const request = requireApi('supertest');
 
 test('API protects requests, sessions, and UI reaction fallbacks', async (t) => {
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
@@ -28,8 +30,8 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   t.mock.method(axios, 'post', async () => ({ data: { emotion: 'грусть', score: 0.9 } }));
   t.mock.method(bcrypt, 'hash', async () => 'synthetic-hash');
 
-  const app = require('../src/app');
-  const db = require('../src/db');
+  const app = requireApi('./src/app');
+  const db = requireApi('./src/db');
   t.after(() => db.end());
   const api = request(app);
   const diary = (route) => api.post(route)
@@ -105,7 +107,7 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
 
   await t.test('uses the shared palette and texts for the API emotion definitions', async () => {
     const { EMOTIONS } = await import('../../frontend/app/shared/helpers/emotions.js');
-    const apiEmotions = await require('../src/db/emotions');
+    const apiEmotions = await requireApi('./src/db/emotions');
     assert.deepEqual(
       apiEmotions.map(({ name, color, empathy, placeholder }) => ({ id: name, color, empathy, placeholder })),
       EMOTIONS.map(({ id, color, empathy, placeholder }) => ({ id, color, empathy, placeholder })),
@@ -113,8 +115,8 @@ test('API protects requests, sessions, and UI reaction fallbacks', async (t) => 
   });
 
   await t.test('missing graph reactions use the shared emotion data', async () => {
-    const { getUiReaction } = require('../src/services/knowledgeBase');
-    const emotions = await require('../src/db/emotions');
+    const { getUiReaction } = requireApi('./src/services/knowledgeBase');
+    const emotions = await requireApi('./src/db/emotions');
     const callCount = closeSession.mock.callCount();
 
     for (const [requested, expected] of [['несуществующая', 'нейтральный'], ['грусть', 'грусть']]) {
@@ -138,7 +140,7 @@ test('server exits before listening without JWT_SECRET', (t) => {
   t.after(() => rmSync(cwd, { recursive: true, force: true }));
   const env = { ...process.env };
   delete env.JWT_SECRET;
-  const result = spawnSync(process.execPath, [require.resolve('../src/server')], {
+  const result = spawnSync(process.execPath, [requireApi.resolve('./src/server')], {
     cwd,
     env,
     encoding: 'utf8',

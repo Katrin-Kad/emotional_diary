@@ -1,15 +1,17 @@
+// Часовой пояс API. Проверяем фильтрацию по местному дню, серии записей и сохранение часового пояса сессии.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { copyFile, mkdtemp, rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const bcrypt = require('bcrypt');
-const jwt = require('jsonwebtoken');
-const neo4j = require('neo4j-driver');
-const { Client } = require('pg');
-const request = require('supertest');
-const { runMigrations } = require('../src/db/migrate');
+const { apiDirectory, requireApi } = require('./support');
+const bcrypt = requireApi('bcrypt');
+const jwt = requireApi('jsonwebtoken');
+const neo4j = requireApi('neo4j-driver');
+const { Client } = requireApi('pg');
+const request = requireApi('supertest');
+const { runMigrations } = requireApi('./src/db/migrate');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 
@@ -30,7 +32,7 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
 
   const directory = await mkdtemp(join(tmpdir(), 'affecta-timezone-'));
   t.after(() => rm(directory, { recursive: true, force: true }));
-  const copyMigration = (name) => copyFile(join(__dirname, '../migrations', name), join(directory, name));
+  const copyMigration = (name) => copyFile(join(apiDirectory, 'migrations', name), join(directory, name));
   await copyMigration('001_baseline.sql');
   await runMigrations(client, { directory });
 
@@ -74,10 +76,10 @@ test('diary days and sessions use the user timezone', { skip: !connectionString 
   t.mock.method(neo4j, 'driver', () => ({
     session: () => ({ run: async () => ({ records: [] }), close: async () => {} }),
   }));
-  const db = require('../src/db');
+  const db = requireApi('./src/db');
   t.after(() => db.end());
   t.mock.method(db, 'query', (...args) => client.query(...args));
-  const api = request(require('../src/app'));
+  const api = request(requireApi('./src/app'));
   const get = (route) => api.get(route).set('Cookie', `token=${token}`);
 
   await t.test('the diary filter and analytics split the same UTC day at Moscow midnight', async () => {

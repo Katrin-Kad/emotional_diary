@@ -1,9 +1,11 @@
+// Приватность записей. Проверяем, что сбои API не раскрывают текст дневника.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const axios = require('axios');
-const jwt = require('jsonwebtoken');
-const neo4j = require('neo4j-driver');
-const request = require('supertest');
+const { requireApi } = require('./support');
+const axios = requireApi('axios');
+const jwt = requireApi('jsonwebtoken');
+const neo4j = requireApi('neo4j-driver');
+const request = requireApi('supertest');
 
 test('API errors exclude diary text from logs and responses', async (t) => {
   process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
@@ -19,8 +21,8 @@ test('API errors exclude diary text from logs and responses', async (t) => {
   });
   const errorLog = t.mock.method(console, 'error', () => {});
 
-  const app = require('../src/app');
-  const db = require('../src/db');
+  const app = requireApi('./src/app');
+  const db = requireApi('./src/db');
   t.after(() => db.end());
   const failingInsert = t.mock.method(db, 'query', async () => {
     throw new Error(sample);

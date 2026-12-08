@@ -1,8 +1,10 @@
+// Теги дневника. Проверяем, что API возвращает все семь доступных тегов.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const axios = require('axios');
-const neo4j = require('neo4j-driver');
-const request = require('supertest');
+const { requireApi } = require('./support');
+const axios = requireApi('axios');
+const neo4j = requireApi('neo4j-driver');
+const request = requireApi('supertest');
 
 test('GET /tags returns all seven tags', async (t) => {
   // Configure the pool before importing the app. A database-backed test
@@ -14,8 +16,8 @@ test('GET /tags returns all seven tags', async (t) => {
   }));
   t.mock.method(axios, 'post', () => assert.fail('Unexpected NLP call'));
 
-  const app = require('../src/app');
-  const db = require('../src/db');
+  const app = requireApi('./src/app');
+  const db = requireApi('./src/db');
   t.after(() => db.end());
 
   const response = await request(app).get('/tags').expect(200).expect('Content-Type', /json/);

@@ -1,10 +1,12 @@
+// Тексты советов. Проверяем полноту шаблона, пропуск пустых вариантов и стабильные идентификаторы.
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const template = require('../src/db/advice.ru.json');
-const { customAdvice } = require('../src/db/seedAdvice');
+const { requireApi } = require('./support');
+const template = requireApi('./src/db/advice.ru.json');
+const { customAdvice } = requireApi('./src/db/seedAdvice');
 
 test('the advice template has a slot for every diary tag and emotion', async () => {
-  const emotions = (await require('../src/db/emotions')).map(({ name }) => name).sort();
+  const emotions = (await requireApi('./src/db/emotions')).map(({ name }) => name).sort();
   const tags = ['друзья', 'здоровье', 'отношения', 'отдых', 'работа', 'семья', 'учёба'];
   assert.deepEqual(Object.keys(template.byTag).sort(), tags.sort());
   for (const group of [template.byEmotion, ...Object.values(template.byTag)]) {

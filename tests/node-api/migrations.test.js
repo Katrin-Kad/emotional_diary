@@ -1,14 +1,16 @@
+// Миграции PostgreSQL. Проверяем первый запуск, сохранение данных, параллельный запуск и откат.
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 const { copyFile, mkdtemp, readFile, rm, writeFile } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { test } = require('node:test');
-const { Client } = require('pg');
-const { runMigrations } = require('../src/db/migrate');
+const { apiDirectory, requireApi } = require('./support');
+const { Client } = requireApi('pg');
+const { runMigrations } = requireApi('./src/db/migrate');
 
 const connectionString = process.env.TEST_DATABASE_URL;
-const baseline = join(__dirname, '../migrations/001_baseline.sql');
+const baseline = join(apiDirectory, 'migrations/001_baseline.sql');
 const applied = (client) => client.query('SELECT name, applied_at FROM schema_migrations ORDER BY name');
 
 async function useTestSchema(t) {
