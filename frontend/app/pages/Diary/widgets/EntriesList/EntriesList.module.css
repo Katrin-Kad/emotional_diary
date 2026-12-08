@@ -40,14 +40,14 @@
 
 .entry {
   position: relative;
-  padding: 19px 19px 19px 35px;
+  padding: 22px 22px 22px 40px;
   min-width: 0;
 }
 
 .entry::before {
   position: absolute;
   content: '';
-  inset: 18px auto 18px 17px;
+  inset: 22px auto 22px 22px;
   width: 4px;
   border-radius: 4px;
   background: linear-gradient(180deg, var(--entry-color), color-mix(in srgb, var(--entry-color), var(--panel) 48%));
@@ -129,7 +129,7 @@
   flex: none;
   white-space: nowrap;
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 500;
 }
 
 .edit {
@@ -152,8 +152,8 @@
 @media (max-width: 520px) {
   .header h2 { font-size: 20px; }
   .header > div { gap: 7px; }
-  .entry { padding: 16px 14px 16px 27px; }
-  .entry::before { inset: 15px auto 15px 13px; }
+  .entry { padding: 18px 16px 18px 34px; }
+  .entry::before { inset: 18px auto 18px 16px; }
   .body { gap: 10px; }
   .advice { font-size: 13px; }
 }

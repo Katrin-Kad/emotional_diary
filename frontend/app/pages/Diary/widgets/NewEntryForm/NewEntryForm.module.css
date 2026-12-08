@@ -16,7 +16,13 @@
 .header h2 {
   margin: 0;
   font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -.01em;
   line-height: 1.2;
+}
+
+@media (min-width: 1000px) {
+  .header h2 { font-size: 22px; }
 }
 
 .header time,
@@ -35,8 +41,12 @@
 
 .entryField textarea {
   min-height: 120px;
-  resize: vertical;
+  padding: 14px 16px;
+  line-height: 1.5;
+  resize: none;
 }
+
+.entryField textarea::placeholder { color: var(--muted); }
 
 .tagField {
   min-width: 0;

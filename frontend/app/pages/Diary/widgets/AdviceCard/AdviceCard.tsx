@@ -7,7 +7,12 @@ import {
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import styles from './AdviceCard.module.css';
 
-export default function AdviceCard({ advice, entryId }: { advice: Advice; entryId: number }) {
+export default function AdviceCard({ advice, entryId, onOpened, onRated }: {
+  advice: Advice;
+  entryId: number;
+  onOpened?: () => void;
+  onRated?: () => void;
+}) {
   const [current, setCurrent] = useState(advice);
   const [justRated, setJustRated] = useState(false);
   const [error, setError] = useState('');
@@ -19,6 +24,7 @@ export default function AdviceCard({ advice, entryId }: { advice: Advice; entryI
     setError('');
     try {
       setCurrent(await openAdvice(action).unwrap());
+      onOpened?.();
     } catch (failure) {
       setError(getApiErrorMessage(failure));
     }
@@ -29,13 +35,14 @@ export default function AdviceCard({ advice, entryId }: { advice: Advice; entryI
     try {
       setCurrent(await rateAdvice({ ...action, rating }).unwrap());
       setJustRated(true);
+      onRated?.();
     } catch (failure) {
       setError(getApiErrorMessage(failure));
     }
   }
 
   return (
-    <section className={styles.advice} aria-label="Совет">
+    <section className={current.opened ? styles.advice : styles.preview} aria-label="Совет">
       {!current.opened ? (
         <button type="button" className={styles.reveal} disabled={open.isLoading} onClick={reveal}>
           <IconBook size={16} aria-hidden="true" /> Есть совет на такой случай

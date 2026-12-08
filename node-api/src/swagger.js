@@ -196,6 +196,28 @@ const options = {
           },
         },
       },
+      '/entries/{id}/mood': {
+        post: {
+          tags: ['Entries'],
+          summary: 'Save or replace the mood after a diary response',
+          security: [{ cookieAuth: [] }],
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer' } }],
+          requestBody: {
+            required: true,
+            content: { 'application/json': { schema: {
+              type: 'object', required: ['value'],
+              properties: {
+                value: { type: 'integer', nullable: true, enum: [-1, 0, 1, null], description: 'Null skips the question' },
+              },
+            } } },
+          },
+          responses: {
+            200: { description: 'Mood saved, returns the submitted value' },
+            400: { description: 'Invalid mood value or ID' },
+            404: { description: 'No eligible diary response for this user and entry' },
+          },
+        },
+      },
       '/advice/{id}/open': { post: adviceOperation(false) },
       '/advice/{id}/rate': { post: adviceOperation(true) },
       '/stats/week': {

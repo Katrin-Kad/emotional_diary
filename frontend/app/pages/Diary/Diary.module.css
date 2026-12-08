@@ -26,7 +26,7 @@
   line-height: 1.13;
 }
 
-.greeting p {
+.greeting h1 + p {
   margin-top: 6px;
   color: var(--muted);
   font-size: 15px;
@@ -58,7 +58,7 @@
 .weekHeader h2,
 .sideHeading h2 {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.2;
 }
 
@@ -104,19 +104,20 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 3px;
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .weekDay {
-  width: 100%;
+  width: min(100%, 40px);
+  margin-inline: auto;
   display: grid;
   justify-items: center;
-  gap: 4px;
-  min-height: 65px;
-  padding: 6px 0;
-  border-radius: 12px;
+  gap: 5px;
+  padding: 9px 0;
+  border-radius: 14px;
+  line-height: 1.45;
 }
 
 .weekday {
@@ -126,8 +127,8 @@
 }
 
 .dayNumber {
-  font-size: 15px;
-  font-weight: 650;
+  font-size: 17px;
+  font-weight: 600;
 }
 
 .weekDay[aria-pressed='true'] { background: var(--ui-accent); color: #fff; }
@@ -178,7 +179,7 @@
   align-items: center;
   gap: 7px;
   color: var(--accent-deep);
-  font-weight: 550;
+  font-weight: 500;
   text-decoration: none;
 }
 
@@ -217,7 +218,7 @@
 @media (max-width: 620px) {
   .diary { gap: 16px; }
   .greeting { min-height: 78px; }
-  .greeting p { font-size: 14px; }
+  .greeting h1 + p { font-size: 14px; }
   .greetingGhost { width: 74px; height: 70px; }
   .greetingGhost > div { transform: scale(.638); transform-origin: top left; }
   .aside { gap: 16px; }

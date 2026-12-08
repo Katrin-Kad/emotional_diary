@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconBook, IconBook2, IconChartBar, IconFileText, IconMenu2, IconUser, IconX } from '@tabler/icons-react';
+import { IconBook2, IconChartLine, IconFileText, IconMenu2, IconUser, IconX } from '@tabler/icons-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { nextPageSearch, readNextPage } from '../../shared/helpers/authRedirect';
 import { ym } from '../../shared/helpers/ym';
@@ -11,8 +11,8 @@ import styles from './AppShell.module.css';
 const profile = { to: '/profile', label: 'Профиль', Icon: IconUser };
 
 const memberTabs = [
-  { to: '/diary', label: 'Дневник', Icon: IconBook, goal: 'tab_diary' },
-  { to: '/analytics', label: 'Аналитика', Icon: IconChartBar, goal: 'tab_stats' },
+  { to: '/diary', label: 'Дневник', Icon: IconBook2, goal: 'tab_diary' },
+  { to: '/analytics', label: 'Аналитика', Icon: IconChartLine, goal: 'tab_stats' },
   { to: '/articles', label: 'Статьи', Icon: IconFileText },
 ];
 

@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { baseApi } from '../../shared/api/baseApi';
-import type { Advice, AdviceRating, CreateEntryResult, Entry } from '../../shared/api/entries/entriesApi';
+import type { Advice, AdviceRating, CreateEntryResult, Entry, MoodValue } from '../../shared/api/entries/entriesApi';
 import { getEmotion } from '../../shared/helpers/emotions';
 import { localDate } from '../../shared/helpers/date';
 import auth, { setSession } from '../../shared/store/auth/authSlice';
@@ -18,6 +18,7 @@ const originalRequest = Request;
 
 function installApi(initialEntries: Entry[] = [], {
   failFirstConfirmation = false,
+  failFirstMood = false,
   guess = 'грусть',
   needsChoice = false,
   beforeCreated,
@@ -25,6 +26,7 @@ function installApi(initialEntries: Entry[] = [], {
   advice = null,
 }: {
   failFirstConfirmation?: boolean;
+  failFirstMood?: boolean;
   guess?: CreateEntryResult['guess'];
   needsChoice?: boolean;
   beforeCreated?: Promise<void>;
@@ -63,7 +65,7 @@ function installApi(initialEntries: Entry[] = [], {
     }
     const body = await request.json() as {
       text?: string; tag?: string; emotion?: Entry['emotion']; confirm?: Entry['confirm'];
-      entryId?: number; rating?: AdviceRating;
+      entryId?: number; rating?: AdviceRating; value?: MoodValue;
     };
     writes.push({ method: request.method, path: url.pathname, body });
     if (request.method === 'POST' && url.pathname === '/entries') {
@@ -94,6 +96,13 @@ function installApi(initialEntries: Entry[] = [], {
       const emotion = body.emotion ? getEmotion(body.emotion) : null;
       return Response.json({ empathy: emotion?.empathy ?? null, placeholder: emotion?.placeholder ?? null,
         advice: body.confirm === 'later' ? null : advice });
+    }
+    if (request.method === 'POST' && url.pathname === '/entries/8/mood') {
+      if (failFirstMood) {
+        failFirstMood = false;
+        return Response.json({}, { status: 503 });
+      }
+      return Response.json({ value: body.value });
     }
     if (request.method === 'POST' && url.pathname.startsWith('/advice/')) {
       const entry = entries.find(({ id }) => id === body.entryId);
@@ -193,6 +202,7 @@ const fillDraft = async (user: ReturnType<typeof userEvent.setup>) => {
 
 test('opens advice after confirmation and shows its saved rating in the diary after reopening', async () => {
   const writes = installApi([], {
+    failFirstMood: true,
     advice: { id: 'test:1', text: 'Тестовый совет для проверки интерфейса', opened: false, rating: null },
   });
   const user = userEvent.setup();
@@ -202,18 +212,45 @@ test('opens advice after confirmation and shows its saved rating in the diary af
   await user.click(await screen.findByRole('button', { name: 'Да' }));
   await user.click(await screen.findByRole('button', { name: 'Есть совет на такой случай' }));
   expect(await screen.findByText('Тестовый совет для проверки интерфейса')).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Как ты сейчас?' })).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Не очень' }));
   expect(await screen.findByText('Понял. В следующий раз предложу другой.')).toBeTruthy();
   expect(writes.slice(-2)).toEqual([
     { method: 'POST', path: '/advice/test%3A1/open', body: { entryId: 8 } },
     { method: 'POST', path: '/advice/test%3A1/rate', body: { entryId: 8, rating: 'down' } },
   ]);
+  const question = await screen.findByRole('region', { name: 'Как ты сейчас?' });
+  await user.click(within(question).getByRole('button', { name: 'Легче' }));
+  expect(await within(question).findByRole('alert')).toHaveProperty('textContent', 'Не получилось сохранить, попробуй ещё раз');
+  await user.click(within(question).getByRole('button', { name: 'Повторить' }));
+  expect(await within(question).findByRole('status')).toHaveProperty('textContent', 'Спасибо, это помогает понять, что правда помогает.');
+  expect(writes.slice(-2)).toEqual([
+    { method: 'POST', path: '/entries/8/mood', body: { value: 1 } },
+    { method: 'POST', path: '/entries/8/mood', body: { value: 1 } },
+  ]);
+  await user.click(within(question).getByRole('button', { name: 'Закрыть' }));
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Текст записи' }));
   close();
   const closeReloaded = openDiary();
   await user.click(await screen.findByRole('button', { name: 'Совет' }));
   expect(await screen.findByText('Отмечено: не очень')).toBeTruthy();
   closeReloaded();
 });
+
+test('offers an optional mood question after a short wait without advice', async () => {
+  const writes = installApi();
+  const user = userEvent.setup();
+  openDiary();
+  await fillDraft(user);
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+  expect(screen.queryByRole('heading', { name: 'Как ты сейчас?' })).toBeNull();
+  const question = await screen.findByRole('region', { name: 'Как ты сейчас?' }, { timeout: 5000 });
+  await user.click(within(question).getByRole('button', { name: 'Пропустить' }));
+  expect(await within(question).findByRole('status')).toHaveProperty('textContent', 'Хорошо. Запись сохранена.');
+  expect(writes.at(-1)).toEqual({ method: 'POST', path: '/entries/8/mood', body: { value: null } });
+  await user.click(within(question).getByRole('button', { name: 'Закрыть' }));
+  expect(screen.queryByRole('region', { name: 'Как ты сейчас?' })).toBeNull();
+}, 10000);
 
 test('keeps the form locked and delays the effect until the server confirms the chosen emotion', async () => {
   let releaseCreate = () => {};

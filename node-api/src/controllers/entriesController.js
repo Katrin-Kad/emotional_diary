@@ -4,6 +4,7 @@ const { ENTRY_DAY } = require('../db/localDay');
 const { CONFIDENCE_THRESHOLD } = require('../config/diary');
 const nlpService = require('../services/nlpService');
 const { assignAdvice, ENTRY_ADVICE } = require('../services/adviceService');
+const { recordResponse } = require('../services/responseLog');
 
 const CONFIRMATIONS = ['yes', 'own', 'later'];
 
@@ -115,6 +116,7 @@ exports.confirmEntry = async (req, res) => {
       if (confirm !== 'later') {
         advice = await assignAdvice(dbClient, { userId: req.user.id, entryId, emotion: finalEmotion, tag: entry.tag });
       }
+      await recordResponse(dbClient, { entryId, emotion: finalEmotion, confirm, tag: entry.tag, advice });
       await dbClient.query('COMMIT');
     } catch (error) {
       await dbClient.query('ROLLBACK');
@@ -127,6 +129,29 @@ exports.confirmEntry = async (req, res) => {
     res.json({ empathy: reaction?.empathy ?? null, placeholder: reaction?.placeholder ?? null, advice });
   } catch {
     console.error('Failed to confirm diary entry');
+    res.status(500).json({ error: 'Server error' });
+  }
+};
+
+exports.saveMood = async (req, res) => {
+  const entryId = parseEntryId(req.params.id);
+  const { value } = req.body ?? {};
+  if (!entryId || ![-1, 0, 1, null].includes(value)) {
+    return res.status(400).json({ error: 'Invalid mood or entry id' });
+  }
+  try {
+    const { rows: [mood] } = await db.query(
+      `UPDATE response_log log SET mood_after = $3
+       FROM entries e
+       WHERE log.entry_id = e.id AND e.id = $1 AND e.user_id = $2
+         AND log.confirm IN ('yes', 'own')
+       RETURNING mood_after AS value`,
+      [entryId, req.user.id, value]
+    );
+    if (!mood) return res.status(404).json({ error: 'Response not found' });
+    res.json(mood);
+  } catch {
+    console.error('Failed to save diary mood');
     res.status(500).json({ error: 'Server error' });
   }
 };
