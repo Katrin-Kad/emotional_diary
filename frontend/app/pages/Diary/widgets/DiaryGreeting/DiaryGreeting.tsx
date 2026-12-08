@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Ghost from '../../../../components/Ghost/Ghost';
 import { greeting } from '../../../../shared/helpers/diaryDates';
 import GhostDialog from '../GhostDialog/GhostDialog';
-import ReactionTint from '../GhostDialog/ReactionTint';
+import ReactionTint from '../GhostDialog/ReactionTint/ReactionTint';
 import type { useGhostDialog } from '../GhostDialog/useGhostDialog';
 import styles from './DiaryGreeting.module.css';
 

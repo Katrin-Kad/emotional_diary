@@ -25,11 +25,15 @@ test('shows the Cyrillic brand on sign-in and registration', async () => {
     </Provider>,
   );
 
-  expect(within(screen.getByRole('banner')).getByText('Аффекта', { exact: true })).toBeTruthy();
+  expect(
+    within(screen.getByRole('banner')).getByText('Аффекта', { exact: true }),
+  ).toBeTruthy();
   await userEvent.click(screen.getByRole('link', { name: 'Ещё не знакомы?' }));
 
   expect(screen.getByRole('button', { name: 'Зарегистрироваться' })).toBeTruthy();
-  expect(within(screen.getByRole('banner')).getByText('Аффекта', { exact: true })).toBeTruthy();
+  expect(
+    within(screen.getByRole('banner')).getByText('Аффекта', { exact: true }),
+  ).toBeTruthy();
 });
 
 test('shows the Cyrillic brand in the diary header and footer', () => {
@@ -42,6 +46,8 @@ test('shows the Cyrillic brand in the diary header and footer', () => {
     </Provider>,
   );
 
-  expect(within(screen.getByRole('banner')).getByText('Аффекта', { exact: true })).toBeTruthy();
+  expect(
+    within(screen.getByRole('banner')).getByText('Аффекта', { exact: true }),
+  ).toBeTruthy();
   expect(within(screen.getByRole('contentinfo')).getByText('© 2026 Аффекта')).toBeTruthy();
 });

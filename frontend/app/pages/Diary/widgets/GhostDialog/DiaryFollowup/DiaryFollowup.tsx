@@ -1,14 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Button, Chip } from '../../../../components/ui';
+import { Button, Chip } from '../../../../../components/ui';
 import {
   useGetGoodEntriesQuery, useLazyGetGoodMemoryQuery, useSaveMoodMutation, type Advice, type MoodValue,
-} from '../../../../shared/api/entries/entriesApi';
-import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import type { Emotion } from '../../../../shared/helpers/emotions';
-import AdviceCard from '../AdviceCard/AdviceCard';
-import SaveGoodButton from '../GoodJar/SaveGoodButton';
-import jarStyles from '../GoodJar/GoodJar.module.css';
-import styles from './GhostDialog.module.css';
+} from '../../../../../shared/api/entries/entriesApi';
+import { getApiErrorMessage } from '../../../../../shared/helpers/errors';
+import type { Emotion } from '../../../../../shared/helpers/emotions';
+import AdviceCard from '../../AdviceCard/AdviceCard';
+import SaveGoodButton from '../../GoodJar/SaveGoodButton/SaveGoodButton';
+import jarStyles from '../../GoodJar/GoodJar.module.css';
+import dialogStyles from '../GhostDialog.module.css';
+import styles from './DiaryFollowup.module.css';
 
 const MOODS = [
   { value: -1, label: 'Хуже' },
@@ -64,10 +65,10 @@ export default function DiaryFollowup({ advice, entryId, emotion, breathing, onS
         </Chip>
       )}
       {canRemember && Boolean(jar?.count) && !memory.data && (
-        <button className={`${styles.retry} ${styles.memoryLink}`} type="button" disabled={memory.isFetching}
+        <button className={`${dialogStyles.retry} ${styles.memoryLink}`} type="button" disabled={memory.isFetching}
           onClick={() => { void loadMemory(entryId); }}>Вспомнить хороший момент</button>
       )}
-      {memory.isError && <p className={styles.error} role="alert">{getApiErrorMessage(memory.error)}</p>}
+      {memory.isError && <p className={dialogStyles.error} role="alert">{getApiErrorMessage(memory.error)}</p>}
       {memory.data?.quote && (
         <blockquote className={`${jarStyles.quote} ym-hide-content`}>Из твоей копилки: «{memory.data.quote}»</blockquote>
       )}
@@ -81,12 +82,12 @@ export default function DiaryFollowup({ advice, entryId, emotion, breathing, onS
                 {MOODS.map(({ value, label }) => (
                   <Chip key={value} onClick={() => submit(value)} disabled={save.isLoading}>{label}</Chip>
                 ))}
-                <button className={`${styles.retry} ${styles.moodSkip}`} type="button"
+                <button className={`${dialogStyles.retry} ${styles.moodSkip}`} type="button"
                   disabled={save.isLoading} onClick={() => submit(null)}>Пропустить</button>
               </div>
               {retryValue !== undefined && <>
-                <p className={styles.error} role="alert">Не получилось сохранить, попробуй ещё раз</p>
-                <button className={styles.retry} type="button" onClick={() => submit(retryValue)}>Повторить</button>
+                <p className={dialogStyles.error} role="alert">Не получилось сохранить, попробуй ещё раз</p>
+                <button className={dialogStyles.retry} type="button" onClick={() => submit(retryValue)}>Повторить</button>
               </>}
             </>
           ) : (

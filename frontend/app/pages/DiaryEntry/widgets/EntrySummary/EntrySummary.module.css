@@ -1,0 +1,26 @@
+.entryText {
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.sphere {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.metadata {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tag {
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--muted);
+  text-transform: capitalize;
+  font-size: 13px;
+}

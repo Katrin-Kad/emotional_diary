@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
-import { useLoginMutation, useRegisterMutation } from '../../../shared/api/auth/authApi';
-import { getApiErrorMessage } from '../../../shared/helpers/errors';
-import { Button } from '../../../components/ui';
+import { useLoginMutation, useRegisterMutation } from '../../../../shared/api/auth/authApi';
+import { getApiErrorMessage } from '../../../../shared/helpers/errors';
+import { Button } from '../../../../components/ui';
 import styles from './AuthForm.module.css';
 
 const GENDERS = ['', 'Мужской', 'Женский', 'Другой'];

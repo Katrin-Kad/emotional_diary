@@ -56,12 +56,15 @@ def nlp_app(monkeypatch):
 def test_analyze_maps_model_label(nlp_app, label, emotion):
     # Метка модели переводится в идентификатор эмоции приложения.
     module, classifier = nlp_app
-    classifier.return_value = [[
-        {"label": item, "score": 0.9123 if item == label else 0.02}
-        for item in LABELS
-    ]]
+    classifier.return_value = [
+        [
+            {"label": item, "score": 0.9123 if item == label else 0.02}
+            for item in LABELS
+        ]
+    ]
 
     result = asyncio.run(module.analyze(module.AnalyzeRequest(text="Тестовая фраза")))
+
     assert result["emotion"] == emotion
     assert result["score"] == 0.91
 
@@ -69,6 +72,7 @@ def test_analyze_maps_model_label(nlp_app, label, emotion):
 def test_analyze_returns_seven_normalized_scores_and_ranked_top3(nlp_app):
     # Ответ содержит семь оценок с суммой 1 и три эмоции по убыванию оценки.
     module, _ = nlp_app
+
     result = asyncio.run(module.analyze(module.AnalyzeRequest(text="Тестовая фраза")))
 
     scores = result["scores"]
@@ -97,6 +101,7 @@ def test_analyze_truncates_long_text_to_model_limit(nlp_app):
 
     classifier.side_effect = classify
     result = asyncio.run(module.analyze(module.AnalyzeRequest(text=text)))
+
     assert result["emotion"] == "грусть"
     classifier.assert_called_once_with(text, truncation=True, max_length=512)
 
@@ -104,6 +109,7 @@ def test_analyze_truncates_long_text_to_model_limit(nlp_app):
 def test_health_names_selected_model(monkeypatch):
     # Проверка состояния показывает, какая модель запущена.
     module, _ = load_app(monkeypatch, "aniemore")
+
     assert asyncio.run(module.health()) == {"status": "ok", "model": MODEL}
 
 
@@ -118,7 +124,9 @@ def test_analysis_failure_hides_diary_text(nlp_app):
     module, classifier = nlp_app
     text = "Синтетическая запись"
     classifier.side_effect = RuntimeError(text)
+
     with pytest.raises(HTTPException) as error:
         asyncio.run(module.analyze(module.AnalyzeRequest(text=text)))
+
     assert error.value.status_code == 503
     assert error.value.detail == "NLP analysis unavailable"

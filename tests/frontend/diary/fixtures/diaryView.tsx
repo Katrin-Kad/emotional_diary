@@ -14,7 +14,11 @@ import { timezone } from './fakeDiaryApi';
 
 function BrowserBack() {
   const navigate = useNavigate();
-  return <button type="button" onClick={() => navigate(-1)}>Назад браузера</button>;
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Назад браузера
+    </button>
+  );
 }
 
 export function openDiary(path = '/diary') {
@@ -34,12 +38,15 @@ export function openDiary(path = '/diary') {
           </Route>
         </Routes>
       </MemoryRouter>
-    </Provider>
+    </Provider>,
   );
-  return Object.assign(() => {
-    view.unmount();
-    store.dispatch(baseApi.util.resetApiState());
-  }, { store });
+  return Object.assign(
+    () => {
+      view.unmount();
+      store.dispatch(baseApi.util.resetApiState());
+    },
+    { store },
+  );
 }
 
 export function cleanUpDiary() {
@@ -49,6 +56,9 @@ export function cleanUpDiary() {
 }
 
 export const fillDraft = async (user: ReturnType<typeof userEvent.setup>) => {
-  await user.type(screen.getByRole('textbox', { name: 'Текст записи' }), 'Синтетический ответ');
+  await user.type(
+    screen.getByRole('textbox', { name: 'Текст записи' }),
+    'Синтетический ответ',
+  );
   await user.click(screen.getByRole('button', { name: 'Сохранить запись' }));
 };

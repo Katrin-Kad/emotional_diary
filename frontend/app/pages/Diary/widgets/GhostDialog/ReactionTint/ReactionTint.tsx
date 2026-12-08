@@ -1,6 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
-import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
-import styles from './GhostDialog.module.css';
+import { getEmotion, type Emotion } from '../../../../../shared/helpers/emotions';
+import styles from './ReactionTint.module.css';
 
 const TINT_DURATION = 6500;
 

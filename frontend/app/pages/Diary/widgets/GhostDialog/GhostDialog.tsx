@@ -2,7 +2,7 @@ import { useEffect, useRef, type MouseEvent } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 import { Button, Bubble, Chip, EmotionChip } from '../../../../components/ui';
 import { EMOTIONS } from '../../../../shared/helpers/emotions';
-import DiaryFollowup from './DiaryFollowup';
+import DiaryFollowup from './DiaryFollowup/DiaryFollowup';
 import type { Answer, Dialog } from './useGhostDialog';
 import styles from './GhostDialog.module.css';
 

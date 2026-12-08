@@ -17,6 +17,7 @@ test('shows care before asking about emotion and keeps the response calm through
   });
   const user = userEvent.setup();
   openDiary();
+
   await fillDraft(user);
 
   const heading = await screen.findByRole('heading', { name: 'Мне важно, как ты.' });
@@ -26,11 +27,16 @@ test('shows care before asking about emotion and keeps the response calm through
   expect(bubble.getByRole('link', { name: '001' })).toHaveProperty('href', 'tel:001');
   expect(bubble.queryByRole('button', { name: 'Да' })).toBeNull();
   expect(bubble.queryByText('«Синтетический ответ»')).toBeNull();
-  expect((screen.getByRole('textbox', { name: 'Текст записи' }) as HTMLTextAreaElement).disabled).toBe(true);
+  expect(
+    (screen.getByRole('textbox', { name: 'Текст записи' }) as HTMLTextAreaElement).disabled,
+  ).toBe(true);
+
+  // После шага заботы возвращаемся к подтверждению эмоции.
   await user.click(bubble.getByRole('button', { name: 'Продолжить запись' }));
 
   await user.click(bubble.getByRole('button', { name: 'Да' }));
   expect(await bubble.findByRole('alert')).toBeTruthy();
+
   await user.click(bubble.getByRole('button', { name: 'Повторить' }));
   expect(await bubble.findByText('Понимаю. Грусти тоже нужно место.')).toBeTruthy();
   expect(document.querySelector('[data-diary-tint]')).toBeNull();
@@ -43,10 +49,20 @@ test('shows care before asking about emotion and keeps the response calm through
 
 test('does not show help based on a diary history of difficult emotions', async () => {
   // Несколько грустных записей в истории не включают шаг помощи.
-  installApi(Array.from({ length: 5 }, (_, index) =>
-    makeEntry(index + 10, 'Синтетическая запись для проверки дневника', 'грусть', 'yes', new Date())));
+  installApi(
+    Array.from({ length: 5 }, (_, index) =>
+      makeEntry(
+        index + 10,
+        'Синтетическая запись для проверки дневника',
+        'грусть',
+        'yes',
+        new Date(),
+      ),
+    ),
+  );
   openDiary();
   const user = userEvent.setup();
+
   await fillDraft(user);
   expect(await screen.findByRole('button', { name: 'Да' })).toBeTruthy();
   expect(screen.queryByRole('heading', { name: 'Мне важно, как ты.' })).toBeNull();

@@ -3,7 +3,8 @@ import { Button, Card, EmotionChip } from '../../../../components/ui';
 import { useConfirmEntryMutation, type Entry } from '../../../../shared/api/entries/entriesApi';
 import { EMOTIONS } from '../../../../shared/helpers/emotions';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import styles from './EntryDetail.module.css';
+import styles from './EntryEmotionForm.module.css';
+import cardStyles from '../EntryCard.module.css';
 
 interface EntryEmotionFormProps {
   entry: Entry;
@@ -28,7 +29,7 @@ export default function EntryEmotionForm({ entry, onSaved }: EntryEmotionFormPro
 
   return (
     <>
-      <Card className={styles.record}>
+      <Card className={cardStyles.record}>
         <h2>Уточнить эмоцию</h2>
         <div className={styles.refineChoices}>
           {EMOTIONS.map(({ id }) => (

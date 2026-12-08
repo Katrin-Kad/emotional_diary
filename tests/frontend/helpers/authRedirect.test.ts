@@ -1,6 +1,9 @@
 // Вход. Проверяем безопасный возврат на исходную страницу после авторизации.
 import { expect, test } from 'vitest';
-import { nextPageSearch, readNextPage } from '../../../frontend/app/shared/helpers/authRedirect';
+import {
+  nextPageSearch,
+  readNextPage,
+} from '../../../frontend/app/shared/helpers/authRedirect';
 
 test('preserves the protected destination including query and fragment', () => {
   // Пользователь возвращается на ту же страницу с фильтром и якорем.

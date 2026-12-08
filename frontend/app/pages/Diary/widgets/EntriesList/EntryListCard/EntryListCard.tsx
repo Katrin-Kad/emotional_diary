@@ -1,10 +1,10 @@
 import type { CSSProperties } from 'react';
 import { IconBook, IconCheck, IconPencil } from '@tabler/icons-react';
 import { Link } from 'react-router';
-import { Card, EmotionChip } from '../../../../components/ui';
-import type { Entry } from '../../../../shared/api/entries/entriesApi';
-import { getEmotion } from '../../../../shared/helpers/emotions';
-import styles from './EntriesList.module.css';
+import { Card, EmotionChip } from '../../../../../components/ui';
+import type { Entry } from '../../../../../shared/api/entries/entriesApi';
+import { getEmotion } from '../../../../../shared/helpers/emotions';
+import styles from '../EntriesList.module.css';
 
 interface EntryListCardProps {
   entry: Entry;

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { IconArrowRight } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { Button, Card } from '../../../../components/ui';
-import EntryListCard from './EntryListCard';
+import EntryListCard from './EntryListCard/EntryListCard';
 import { useGetEntriesQuery, useGetEntryHistoryInfiniteQuery } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import { displayDay, displayHistoryTimestamp, displayTime } from '../../../../shared/helpers/diaryDates';

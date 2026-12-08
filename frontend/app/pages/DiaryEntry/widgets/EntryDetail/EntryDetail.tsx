@@ -9,11 +9,12 @@ import { displayHistoryDay } from '../../../../shared/helpers/diaryDates';
 import { getEmotion } from '../../../../shared/helpers/emotions';
 import { useAppSelector } from '../../../../shared/store/hooks';
 import AdviceCard from '../../../Diary/widgets/AdviceCard/AdviceCard';
-import DeleteEntryAction from './DeleteEntryAction';
-import EntryEmotionForm from './EntryEmotionForm';
-import EntryStrategies from './EntryStrategies';
-import EntrySummary from './EntrySummary';
+import DeleteEntryAction from '../DeleteEntryAction/DeleteEntryAction';
+import EntryEmotionForm from '../EntryEmotionForm/EntryEmotionForm';
+import EntryStrategies from '../EntryStrategies/EntryStrategies';
+import EntrySummary from '../EntrySummary/EntrySummary';
 import styles from './EntryDetail.module.css';
+import cardStyles from '../EntryCard.module.css';
 
 interface EntryDetailProps {
   entry: Entry;
@@ -54,9 +55,9 @@ export default function EntryDetail({ entry, refine, backTo, backLabel, backStat
           <Link className={styles.backLink} to="?refine=1" replace state={backState}><IconPencil size={16} aria-hidden="true" /> Уточнить эмоцию</Link>
           {entry.advice && <AdviceCard key={entry.advice.id} advice={entry.advice} entryId={entry.id} />}
           {!entry.advice && entry.recommendation && (
-            <Card className={styles.record}>
+            <Card className={cardStyles.record}>
               <h2>Совет</h2>
-              {empathy && <p className={styles.timestamp}>{empathy}</p>}
+              {empathy && <p className={cardStyles.timestamp}>{empathy}</p>}
               <p>{entry.recommendation}</p>
             </Card>
           )}

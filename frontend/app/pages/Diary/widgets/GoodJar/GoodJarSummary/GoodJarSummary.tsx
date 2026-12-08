@@ -1,6 +1,6 @@
-import { Card } from '../../../../components/ui';
-import { useGetGoodEntriesQuery } from '../../../../shared/api/entries/entriesApi';
-import styles from './GoodJar.module.css';
+import { Card } from '../../../../../components/ui';
+import { useGetGoodEntriesQuery } from '../../../../../shared/api/entries/entriesApi';
+import styles from '../GoodJar.module.css';
 
 export default function GoodJarSummary() {
   const { data } = useGetGoodEntriesQuery();

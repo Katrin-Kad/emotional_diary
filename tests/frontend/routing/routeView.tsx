@@ -8,7 +8,11 @@ import { store } from '../../../frontend/app/shared/store';
 import { setSession } from '../../../frontend/app/shared/store/auth/authSlice';
 
 const modules = import.meta.glob<{ default: React.ComponentType }>(
-  ['../../../frontend/app/routes/*.tsx', '../../../frontend/app/pages/*/*.tsx', '../../../frontend/app/components/AppShell/AppShell.tsx'],
+  [
+    '../../../frontend/app/routes/*.tsx',
+    '../../../frontend/app/pages/*/*.tsx',
+    '../../../frontend/app/components/AppShell/AppShell.tsx',
+  ],
   { eager: true },
 );
 
@@ -19,9 +23,12 @@ function toRoute(entry: RouteConfigEntry): RouteObject {
 }
 
 export async function openPage(path: string) {
-  const router = createMemoryRouter([{ Component: Root, children: (await routeConfig).map(toRoute) }], {
-    initialEntries: [path],
-  });
+  const router = createMemoryRouter(
+    [{ Component: Root, children: (await routeConfig).map(toRoute) }],
+    {
+      initialEntries: [path],
+    },
+  );
   render(<RouterProvider router={router} />);
   return router;
 }

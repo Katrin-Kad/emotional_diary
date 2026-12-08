@@ -10,7 +10,8 @@ test('GET /tags returns all seven tags', async (t) => {
   // Дневник получает полный список тегов из API.
   // Configure the pool before importing the app. A database-backed test
   // must supply TEST_DATABASE_URL explicitly.
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
+  process.env.DATABASE_URL =
+    process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
 
   t.mock.method(neo4j, 'driver', () => ({
     session: () => assert.fail('Unexpected Neo4j call'),
@@ -22,5 +23,13 @@ test('GET /tags returns all seven tags', async (t) => {
   t.after(() => db.end());
 
   const response = await request(app).get('/tags').expect(200).expect('Content-Type', /json/);
-  assert.deepEqual(response.body, ['учёба', 'работа', 'отношения', 'здоровье', 'друзья', 'семья', 'отдых']);
+  assert.deepEqual(response.body, [
+    'учёба',
+    'работа',
+    'отношения',
+    'здоровье',
+    'друзья',
+    'семья',
+    'отдых',
+  ]);
 });

@@ -1,7 +1,7 @@
 import { useLocation, useMatch } from 'react-router';
 import { nextPageSearch, readNextPage } from '../../shared/helpers/authRedirect';
-import AuthForm from './widgets/AuthForm';
-import styles from './widgets/AuthForm.module.css';
+import AuthForm from './widgets/AuthForm/AuthForm';
+import styles from './widgets/AuthForm/AuthForm.module.css';
 
 export default function Auth() {
   const isSignup = useMatch('/signup') !== null;

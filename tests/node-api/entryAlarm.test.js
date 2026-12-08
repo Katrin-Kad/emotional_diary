@@ -21,7 +21,8 @@ test('matches explicit personal statements about suicide, self-harm or danger', 
     'Я собираюсь причинить себе вред.',
     'Я хочу причинить себе вред.',
     'Мне прямо сейчас угрожают убийством.',
-  ]) assert.equal(hasDirectRisk(statement), true);
+  ])
+    assert.equal(hasDirectRisk(statement), true);
 });
 
 test('leaves ordinary distress, indirect speech, context and quotations in the normal diary flow', () => {
@@ -38,5 +39,6 @@ test('leaves ordinary distress, indirect speech, context and quotations in the n
     'В книге было: «Мне страшно. Я не хочу жить.»',
     'На экране было написано: «Мне страшно.\nЯ думаю о суициде».',
     'Персонаж фильма думает о суициде.',
-  ]) assert.equal(hasDirectRisk(statement), false);
+  ])
+    assert.equal(hasDirectRisk(statement), false);
 });

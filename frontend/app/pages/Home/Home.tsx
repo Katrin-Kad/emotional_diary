@@ -3,7 +3,7 @@ import { useAppSelector } from '../../shared/store/hooks';
 import { buttonClass } from '../../components/ui';
 import PageFrame from '../../components/PageFrame/PageFrame';
 import styles from './widgets/HomeActions.module.css';
-import { SessionPending } from '../../routes/SessionLayout';
+import SessionPending from '../../components/SessionPending/SessionPending';
 
 export default function Home() {
   const authed = useAppSelector((state) => state.auth.authed);

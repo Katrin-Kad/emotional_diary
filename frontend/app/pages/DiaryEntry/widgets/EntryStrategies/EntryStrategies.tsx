@@ -5,7 +5,8 @@ import {
 } from '@tabler/icons-react';
 import { Card } from '../../../../components/ui';
 import type { Strategy } from '../../../../shared/api/strategies/strategiesApi';
-import styles from './EntryDetail.module.css';
+import styles from './EntryStrategies.module.css';
+import cardStyles from '../EntryCard.module.css';
 
 type TablerIconComponent = typeof IconStar;
 
@@ -30,7 +31,7 @@ export default function EntryStrategies({ strategies }: { strategies: Strategy[]
             <span className={styles.strategyIcon}><Icon size={20} aria-hidden="true" /></span>
             <div className={styles.strategyInfo}>
               <p>{strategy.name}</p>
-              <span className={styles.timestamp}>{strategy.type} · {strategy.duration} мин</span>
+              <span className={cardStyles.timestamp}>{strategy.type} · {strategy.duration} мин</span>
             </div>
             {strategy.recommended && <span className={styles.recommended}>рекомендуем</span>}
           </Card>

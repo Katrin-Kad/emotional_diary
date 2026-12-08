@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Button, Card, buttonClass } from '../../../../components/ui';
 import { useDeleteEntryMutation, type Entry } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import styles from './EntryDetail.module.css';
+import styles from './DeleteEntryAction.module.css';
+import cardStyles from '../EntryCard.module.css';
 
 interface DeleteEntryActionProps {
   entryId: Entry['id'];
@@ -45,7 +46,7 @@ export default function DeleteEntryAction({ entryId, onDeleted }: DeleteEntryAct
   return (
     <>
       {confirmingDeletion ? (
-        <Card className={styles.record} role="group" aria-labelledby="delete-entry-question"
+        <Card className={cardStyles.record} role="group" aria-labelledby="delete-entry-question"
           onKeyDown={(event) => {
             if (event.key === 'Escape' && !deletion.isLoading) cancelDeletion();
           }}>

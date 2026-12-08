@@ -1,0 +1,23 @@
+.tint {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--reaction-color) 34%, white),
+    color-mix(in srgb, var(--reaction-floor) 10%, var(--bg)) 460px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tint {
+    display: block;
+    animation: reveal 3.4s ease-out both, fade 1.1s ease-out forwards;
+    animation-delay: calc(0ms - var(--reaction-offset)), calc(5400ms - var(--reaction-offset));
+  }
+  @keyframes reveal {
+    from { clip-path: circle(0 at var(--reaction-x) var(--reaction-y)); }
+    to { clip-path: circle(150vmax at var(--reaction-x) var(--reaction-y)); }
+  }
+  @keyframes fade { from { opacity: 1; } to { opacity: 0; } }
+}

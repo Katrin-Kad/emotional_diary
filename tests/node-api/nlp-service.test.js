@@ -26,12 +26,14 @@ test('emotion analysis passes through the model response and bounds outages', as
     score: 0.72,
     scores,
     top3: ['грусть', 'счастье', 'нейтральный'].map((emotion) => ({
-      emotion, score: scores[emotion],
+      emotion,
+      score: scores[emotion],
     })),
     model: 'test-model',
   };
   let stall = false;
   let requestsReceived = 0;
+
   const upstream = createServer((req, res) => {
     requestsReceived += 1;
     req.resume();
@@ -41,6 +43,7 @@ test('emotion analysis passes through the model response and bounds outages', as
   });
   upstream.listen(0, '127.0.0.1');
   await once(upstream, 'listening');
+
   t.after(() => upstream.closeAllConnections());
   t.after(() => upstream.close());
 
@@ -53,11 +56,12 @@ test('emotion analysis passes through the model response and bounds outages', as
   app.use(express.json(), cookieParser());
   app.use('/analyze-emotion', requireApi('./src/routes/analyzeEmotion'));
   const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
-  const analyze = () => request(app)
-    .post('/analyze-emotion')
-    .set('Cookie', `token=${token}`)
-    .send({ text: 'Синтетическая запись' })
-    .timeout({ deadline: 10_000 });
+  const analyze = () =>
+    request(app)
+      .post('/analyze-emotion')
+      .set('Cookie', `token=${token}`)
+      .send({ text: 'Синтетическая запись' })
+      .timeout({ deadline: 10_000 });
 
   await t.test('passes through scores, ranked emotions, and model name', async () => {
     // API сохраняет формат ответа модели с оценками и тремя эмоциями с наибольшими оценками.
@@ -71,12 +75,15 @@ test('emotion analysis passes through the model response and bounds outages', as
     t.diagnostic(`NLP unavailable response in ${Math.round(performance.now() - started)} ms`);
   };
 
-  await t.test('returns 503 within ten seconds when NLP accepts but never answers', async () => {
-    // Если соединение открыто, а ответа нет, API возвращает 503 в пределах десяти секунд.
-    stall = true;
-    await expectUnavailable();
-    assert.equal(requestsReceived, 2);
-  });
+  await t.test(
+    'returns 503 within ten seconds when NLP accepts but never answers',
+    async () => {
+      // Если соединение открыто, а ответа нет, API возвращает 503 в пределах десяти секунд.
+      stall = true;
+      await expectUnavailable();
+      assert.equal(requestsReceived, 2);
+    },
+  );
 
   await new Promise((resolve) => {
     upstream.close(resolve);

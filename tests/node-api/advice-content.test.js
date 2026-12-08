@@ -21,7 +21,10 @@ test('the advice template has a slot for every diary tag and emotion', async () 
 
 test('empty content is skipped and filled slots keep stable identifiers', () => {
   // Пустые варианты пропускаются, а идентификаторы заполненных советов стабильны.
-  const draft = { byEmotion: { грусть: [' ', ' Synthetic A '] }, byTag: { работа: { грусть: ['Synthetic B'] } } };
+  const draft = {
+    byEmotion: { грусть: [' ', ' Synthetic A '] },
+    byTag: { работа: { грусть: ['Synthetic B'] } },
+  };
   assert.deepEqual(customAdvice(draft), [
     { id: 'custom:no-tag:грусть:2', tag: null, emotion: 'грусть', text: 'Synthetic A' },
     { id: 'custom:работа:грусть:1', tag: 'работа', emotion: 'грусть', text: 'Synthetic B' },

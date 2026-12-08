@@ -1,0 +1,19 @@
+.record {
+  display: grid;
+  gap: 12px;
+}
+
+.record h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.timestamp {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .record { padding: 16px; }
+}

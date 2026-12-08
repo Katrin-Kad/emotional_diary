@@ -17,7 +17,11 @@ test('records one hit per pathname and omits the query string', async () => {
   expect(await screen.findByRole('heading', { name: 'Статьи' })).toBeTruthy();
 
   const analytics = vi.mocked(window.ym!);
-  expect(analytics).toHaveBeenCalledWith(YM_ID, 'init', expect.objectContaining({ defer: true, webvisor: false }));
+  expect(analytics).toHaveBeenCalledWith(
+    YM_ID,
+    'init',
+    expect.objectContaining({ defer: true, webvisor: false }),
+  );
   await waitFor(() => {
     expect(analytics.mock.calls.filter((call) => call[1] === 'hit')).toEqual([
       [YM_ID, 'hit', '/articles', { referer: '' }],

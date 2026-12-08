@@ -15,130 +15,199 @@ const { runMigrations } = requireApi('./src/db/migrate');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 
-test('diary days and sessions use the user timezone', { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' }, async (t) => {
-  // Изолированная база проверяет, как часовой пояс влияет на записи, аналитику и сессию.
-  const schema = `t05_${randomUUID().replaceAll('-', '')}`;
-  const client = new Client({ connectionString });
-  await client.connect();
-  t.after(async () => {
-    try {
-      await client.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
-    } finally {
-      await client.end();
-    }
-  });
-  await client.query(`CREATE SCHEMA ${schema}`);
-  await client.query(`SET search_path TO ${schema}`);
-  await client.query("SET TIME ZONE 'America/New_York'");
+test(
+  'diary days and sessions use the user timezone',
+  { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' },
+  async (t) => {
+    // Изолированная база проверяет, как часовой пояс влияет на записи, аналитику и сессию.
+    const schema = `t05_${randomUUID().replaceAll('-', '')}`;
+    const client = new Client({ connectionString });
+    await client.connect();
+    t.after(async () => {
+      try {
+        await client.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`);
+      } finally {
+        await client.end();
+      }
+    });
 
-  const directory = await mkdtemp(join(tmpdir(), 'affecta-timezone-'));
-  t.after(() => rm(directory, { recursive: true, force: true }));
-  const copyMigration = (name) => copyFile(join(apiDirectory, 'migrations', name), join(directory, name));
-  await copyMigration('001_baseline.sql');
-  await runMigrations(client, { directory });
+    await client.query(`CREATE SCHEMA ${schema}`);
+    await client.query(`SET search_path TO ${schema}`);
+    await client.query("SET TIME ZONE 'America/New_York'");
 
-  const { rows: [user] } = await client.query(`
+    const directory = await mkdtemp(join(tmpdir(), 'affecta-timezone-'));
+    t.after(() => rm(directory, { recursive: true, force: true }));
+    const copyMigration = (name) =>
+      copyFile(join(apiDirectory, 'migrations', name), join(directory, name));
+    await copyMigration('001_baseline.sql');
+    await runMigrations(client, { directory });
+
+    const {
+      rows: [user],
+    } = await client.query(`
     INSERT INTO users (email, password_hash, created_at)
     VALUES ('timezone@example.test', 'synthetic-hash', '2020-06-05 19:30:00')
     RETURNING id, email
   `);
-  await client.query(`
+    await client.query(
+      `
     INSERT INTO entries (user_id, text, emotion, created_at) VALUES
       ($1, 'synthetic evening entry', 'грусть', '2020-06-05 19:30:00'),
       ($1, 'synthetic midnight entry', 'счастье', '2020-06-05 21:30:00')
-  `, [user.id]);
-  await client.query(`
+  `,
+      [user.id],
+    );
+    await client.query(`
     INSERT INTO entry_tags (entry_id, tag_id)
     SELECT e.id, t.id FROM entries e CROSS JOIN tags t WHERE e.emotion = 'грусть' AND t.name = 'работа'
   `);
-  await copyMigration('002_user_timezone.sql');
-  await copyMigration('002_user_timezone.down.sql');
-  assert.deepEqual(await runMigrations(client, { directory }), ['002_user_timezone']);
+    await copyMigration('002_user_timezone.sql');
 
-  const { rows: [migrated] } = await client.query('SELECT timezone, created_at FROM users WHERE id = $1', [user.id]);
-  assert.equal(migrated.timezone, 'Europe/Moscow');
-  assert.equal(migrated.created_at.toISOString(), '2020-06-05T19:30:00.000Z');
-
-  await t.test('rollback restores UTC timestamps for the previous schema', async () => {
-    // Откат миграции приводит временные отметки к формату предыдущей схемы.
-    assert.deepEqual(await runMigrations(client, { directory, direction: 'down' }), ['002_user_timezone']);
-    const legacy = await client.query('SELECT created_at::text AS created_at FROM users WHERE id = $1', [user.id]);
-    assert.equal(legacy.rows[0].created_at, '2020-06-05 19:30:00');
-    const entries = await client.query('SELECT created_at::text AS created_at FROM entries ORDER BY created_at');
-    assert.deepEqual(entries.rows.map((entry) => entry.created_at), ['2020-06-05 19:30:00', '2020-06-05 21:30:00']);
+    await copyMigration('002_user_timezone.down.sql');
     assert.deepEqual(await runMigrations(client, { directory }), ['002_user_timezone']);
-  });
-  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown', '005_response_log', '006_saved_good_entries']);
 
-  process.env.DATABASE_URL = connectionString;
-  process.env.JWT_SECRET = 'timezone-test-only';
-  const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
-  t.mock.method(bcrypt, 'compare', async () => true);
-  t.mock.method(bcrypt, 'hash', async () => 'synthetic-hash');
-  t.mock.method(neo4j, 'driver', () => ({
-    session: () => ({ run: async () => ({ records: [] }), close: async () => {} }),
-  }));
-  const db = requireApi('./src/db');
-  t.after(() => db.end());
-  t.mock.method(db, 'query', (...args) => client.query(...args));
-  const api = request(requireApi('./src/app'));
-  const get = (route) => api.get(route).set('Cookie', `token=${token}`);
+    const {
+      rows: [migrated],
+    } = await client.query('SELECT timezone, created_at FROM users WHERE id = $1', [user.id]);
+    assert.equal(migrated.timezone, 'Europe/Moscow');
+    assert.equal(migrated.created_at.toISOString(), '2020-06-05T19:30:00.000Z');
 
-  await t.test('the diary filter and analytics split the same UTC day at Moscow midnight', async () => {
-    // Две записи за один день UTC попадают в разные дни по Москве.
-    const evening = (await get('/entries?date=2020-06-05').expect(200)).body;
-    assert.equal(evening.timezone, 'Europe/Moscow');
-    assert.equal(evening.pagination.total, 1);
-    assert.deepEqual(evening.data.map(({ createdAt }) => createdAt), ['2020-06-05T19:30:00.000Z']);
-    const midnight = (await get('/entries?date=2020-06-06').expect(200)).body;
-    assert.equal(midnight.pagination.total, 1);
-    assert.deepEqual(midnight.data.map(({ createdAt }) => createdAt), ['2020-06-05T21:30:00.000Z']);
+    await t.test('rollback restores UTC timestamps for the previous schema', async () => {
+      // Откат миграции приводит временные отметки к формату предыдущей схемы.
+      assert.deepEqual(await runMigrations(client, { directory, direction: 'down' }), [
+        '002_user_timezone',
+      ]);
+      const legacy = await client.query(
+        'SELECT created_at::text AS created_at FROM users WHERE id = $1',
+        [user.id],
+      );
+      assert.equal(legacy.rows[0].created_at, '2020-06-05 19:30:00');
 
-    await get('/stats/trends?from=2020-06-05&to=2020-06-06').expect(200, [
-      { date: '2020-06-05', emotions: ['грусть'] },
-      { date: '2020-06-06', emotions: ['счастье'] },
+      const entries = await client.query(
+        'SELECT created_at::text AS created_at FROM entries ORDER BY created_at',
+      );
+      assert.deepEqual(
+        entries.rows.map((entry) => entry.created_at),
+        ['2020-06-05 19:30:00', '2020-06-05 21:30:00'],
+      );
+      assert.deepEqual(await runMigrations(client, { directory }), ['002_user_timezone']);
+    });
+    assert.deepEqual(await runMigrations(client), [
+      '003_entry_confirmation',
+      '004_advice_shown',
+      '005_response_log',
+      '006_saved_good_entries',
     ]);
-    const emotions = (await get('/stats/emotions').query({ date: '2020-06-05', tag: 'работа' }).expect(200)).body;
-    assert.equal(emotions.грусть, 1);
-    const tags = (await get('/stats/tags?date=2020-06-05').expect(200)).body;
-    assert.equal(tags.работа, 1);
-    assert.equal(tags.другое, 0);
-    const nextDayTags = (await get('/stats/tags?date=2020-06-06').expect(200)).body;
-    assert.equal(nextDayTags.работа, 0);
-    assert.equal(nextDayTags.другое, 1);
-  });
 
-  await t.test('consecutive Moscow days form a streak across the UTC date boundary', async () => {
-    // Серия считается по соседним местным дням, даже если в UTC дата совпадает.
-    await client.query(`
+    process.env.DATABASE_URL = connectionString;
+    process.env.JWT_SECRET = 'timezone-test-only';
+    const token = jwt.sign({ id: user.id }, process.env.JWT_SECRET);
+    t.mock.method(bcrypt, 'compare', async () => true);
+    t.mock.method(bcrypt, 'hash', async () => 'synthetic-hash');
+    t.mock.method(neo4j, 'driver', () => ({
+      session: () => ({ run: async () => ({ records: [] }), close: async () => {} }),
+    }));
+    const db = requireApi('./src/db');
+    t.after(() => db.end());
+    t.mock.method(db, 'query', (...args) => client.query(...args));
+    const api = request(requireApi('./src/app'));
+    const get = (route) => api.get(route).set('Cookie', `token=${token}`);
+
+    await t.test(
+      'the diary filter and analytics split the same UTC day at Moscow midnight',
+      async () => {
+        // Две записи за один день UTC попадают в разные дни по Москве.
+        const evening = (await get('/entries?date=2020-06-05').expect(200)).body;
+        assert.equal(evening.timezone, 'Europe/Moscow');
+        assert.equal(evening.pagination.total, 1);
+        assert.deepEqual(
+          evening.data.map(({ createdAt }) => createdAt),
+          ['2020-06-05T19:30:00.000Z'],
+        );
+
+        const midnight = (await get('/entries?date=2020-06-06').expect(200)).body;
+        assert.equal(midnight.pagination.total, 1);
+        assert.deepEqual(
+          midnight.data.map(({ createdAt }) => createdAt),
+          ['2020-06-05T21:30:00.000Z'],
+        );
+
+        await get('/stats/trends?from=2020-06-05&to=2020-06-06').expect(200, [
+          { date: '2020-06-05', emotions: ['грусть'] },
+          { date: '2020-06-06', emotions: ['счастье'] },
+        ]);
+        const emotions = (
+          await get('/stats/emotions').query({ date: '2020-06-05', tag: 'работа' }).expect(200)
+        ).body;
+        assert.equal(emotions.грусть, 1);
+
+        const tags = (await get('/stats/tags?date=2020-06-05').expect(200)).body;
+        assert.equal(tags.работа, 1);
+        assert.equal(tags.другое, 0);
+        const nextDayTags = (await get('/stats/tags?date=2020-06-06').expect(200)).body;
+        assert.equal(nextDayTags.работа, 0);
+        assert.equal(nextDayTags.другое, 1);
+      },
+    );
+
+    await t.test(
+      'consecutive Moscow days form a streak across the UTC date boundary',
+      async () => {
+        // Серия считается по соседним местным дням, даже если в UTC дата совпадает.
+        await client.query(
+          `
       INSERT INTO entries (user_id, text, emotion_final, status, created_at)
       SELECT $1, 'synthetic streak entry', 'счастье', 'done',
         (local_today + local_offset) AT TIME ZONE 'Europe/Moscow'
       FROM (SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'Europe/Moscow')::date AS local_today) clock
       CROSS JOIN (VALUES (INTERVAL '-90 minutes'), (INTERVAL '30 minutes')) AS times(local_offset)
-    `, [user.id]);
-    await get('/stats/summary').expect(200, { totalEntries: 4, activeDays: 4, streak: 2 });
-    const insight = (await get('/stats/insight').expect(200)).body;
-    assert.equal(insight.period, '3days');
-    assert.equal(insight.emotion, 'счастье');
-  });
+    `,
+          [user.id],
+        );
+        await get('/stats/summary').expect(200, { totalEntries: 4, activeDays: 4, streak: 2 });
+        const insight = (await get('/stats/insight').expect(200)).body;
 
-  await t.test('valid browser timezones are saved and invalid hints leave the saved zone intact', async () => {
-    // Валидный пояс браузера сохраняется, а неверное значение оставляет прежнюю настройку.
-    const credentials = { email: user.email, password: 'synthetic-password' };
-    await api.post('/auth/login').send({ ...credentials, timezone: 'America/New_York' }).expect(200);
-    const page = (await get('/entries?date=2020-06-05').expect(200)).body;
-    assert.equal(page.timezone, 'America/New_York');
-    assert.equal(page.pagination.total, 2);
+        assert.equal(insight.period, '3days');
+        assert.equal(insight.emotion, 'счастье');
+      },
+    );
 
-    await api.post('/auth/login').send({ ...credentials, timezone: 'Not/A_Zone' }).expect(200);
-    const session = (await get('/entries').expect(200)).body;
-    assert.equal(session.timezone, 'America/New_York');
+    await t.test(
+      'valid browser timezones are saved and invalid hints leave the saved zone intact',
+      async () => {
+        // Валидный пояс браузера сохраняется, а неверное значение оставляет прежнюю настройку.
+        const credentials = { email: user.email, password: 'synthetic-password' };
+        await api
+          .post('/auth/login')
+          .send({ ...credentials, timezone: 'America/New_York' })
+          .expect(200);
+        const page = (await get('/entries?date=2020-06-05').expect(200)).body;
 
-    const registered = (await api.post('/auth/register').send({
-      email: 'new-timezone@example.test', password: 'synthetic-password', timezone: 'Asia/Tokyo',
-    }).expect(201)).body;
-    const saved = await client.query('SELECT timezone FROM users WHERE id = $1', [registered.id]);
-    assert.equal(saved.rows[0].timezone, 'Asia/Tokyo');
-  });
-});
+        assert.equal(page.timezone, 'America/New_York');
+        assert.equal(page.pagination.total, 2);
+
+        await api
+          .post('/auth/login')
+          .send({ ...credentials, timezone: 'Not/A_Zone' })
+          .expect(200);
+        const session = (await get('/entries').expect(200)).body;
+        assert.equal(session.timezone, 'America/New_York');
+
+        const registered = (
+          await api
+            .post('/auth/register')
+            .send({
+              email: 'new-timezone@example.test',
+              password: 'synthetic-password',
+              timezone: 'Asia/Tokyo',
+            })
+            .expect(201)
+        ).body;
+        const saved = await client.query('SELECT timezone FROM users WHERE id = $1', [
+          registered.id,
+        ]);
+        assert.equal(saved.rows[0].timezone, 'Asia/Tokyo');
+      },
+    );
+  },
+);

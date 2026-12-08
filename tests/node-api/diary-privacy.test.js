@@ -9,7 +9,8 @@ const request = requireApi('supertest');
 
 test('API errors exclude diary text from logs and responses', async (t) => {
   // Искусственный сбой не выводит переданный текст в ответ или серверный лог.
-  process.env.DATABASE_URL = process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
+  process.env.DATABASE_URL =
+    process.env.TEST_DATABASE_URL || 'postgresql://test:test@127.0.0.1:1/test';
   process.env.JWT_SECRET = 'diary-privacy-test';
   const token = jwt.sign({ id: 1 }, process.env.JWT_SECRET);
   const sample = 'synthetic-diary-entry';
@@ -46,14 +47,17 @@ test('API errors exclude diary text from logs and responses', async (t) => {
     .send(`{"text":${sample}}`)
     .expect(400, { error: 'Invalid request body' });
 
-  assert.deepEqual(post.mock.calls.map(({ arguments: args }) => args[1]), [
-    { text: sample },
-    { text: sample },
-  ]);
+  assert.deepEqual(
+    post.mock.calls.map(({ arguments: args }) => args[1]),
+    [{ text: sample }, { text: sample }],
+  );
   assert.equal(failingInsert.mock.callCount(), 1);
-  assert.deepEqual(errorLog.mock.calls.map(({ arguments: args }) => args), [
-    ['Failed to create diary entry'],
-    ['Failed to analyze diary entry'],
-    ['Failed to parse JSON request'],
-  ]);
+  assert.deepEqual(
+    errorLog.mock.calls.map(({ arguments: args }) => args),
+    [
+      ['Failed to create diary entry'],
+      ['Failed to analyze diary entry'],
+      ['Failed to parse JSON request'],
+    ],
+  );
 });

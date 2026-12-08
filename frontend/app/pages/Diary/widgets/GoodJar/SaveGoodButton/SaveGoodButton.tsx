@@ -1,7 +1,7 @@
 import { IconCheck, IconHeart } from '@tabler/icons-react';
-import { Chip } from '../../../../components/ui';
-import { useSaveGoodEntryMutation } from '../../../../shared/api/entries/entriesApi';
-import styles from './GoodJar.module.css';
+import { Chip } from '../../../../../components/ui';
+import { useSaveGoodEntryMutation } from '../../../../../shared/api/entries/entriesApi';
+import styles from '../GoodJar.module.css';
 
 export default function SaveGoodButton({ entryId, savedGood = false }: { entryId: number; savedGood?: boolean }) {
   const [save, mutation] = useSaveGoodEntryMutation();

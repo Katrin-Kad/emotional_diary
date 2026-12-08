@@ -2,7 +2,7 @@ import { IconArrowRight } from '@tabler/icons-react';
 import { Link } from 'react-router';
 import Ghost from '../../../../components/Ghost/Ghost';
 import { Card } from '../../../../components/ui';
-import GoodJarSummary from '../GoodJar/GoodJarSummary';
+import GoodJarSummary from '../GoodJar/GoodJarSummary/GoodJarSummary';
 import styles from './DiaryAside.module.css';
 
 export default function DiaryAside() {

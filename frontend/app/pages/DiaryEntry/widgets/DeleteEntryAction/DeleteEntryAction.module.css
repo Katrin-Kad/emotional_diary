@@ -1,0 +1,9 @@
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action { justify-self: start; }
+.delete { color: #a42620; }
