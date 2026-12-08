@@ -1,11 +1,11 @@
-import { useState, type CSSProperties } from 'react';
-import { IconArrowRight, IconBook, IconCheck, IconPencil } from '@tabler/icons-react';
+import { useState } from 'react';
+import { IconArrowRight } from '@tabler/icons-react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { Button, Card, EmotionChip } from '../../../../components/ui';
-import { getEmotion } from '../../../../shared/helpers/emotions';
+import { Button, Card } from '../../../../components/ui';
+import EntryListCard from './EntryListCard/EntryListCard';
 import { useGetEntriesQuery, useGetEntryHistoryInfiniteQuery } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import { displayDay, displayHistoryTimestamp, displayTime } from '../../diaryDates';
+import { displayDay, displayHistoryTimestamp, displayTime } from '../../../../shared/helpers/diaryDates';
 import styles from './EntriesList.module.css';
 
 interface EntriesListProps {
@@ -58,48 +58,11 @@ export default function EntriesList({ date, today, timezone, history = false, lo
           <p>{isToday ? 'Сегодня пока пусто. Как прошёл день?' : date ? 'За этот день записей нет.' : 'Записей пока нет.'}</p>
         </Card>
       ) : entries.map((entry) => {
-        const confirmed = entry.confirm === 'yes' || entry.confirm === 'own';
-        const color = entry.emotion ? getEmotion(entry.emotion).color : 'var(--line)';
         const createdAt = new Date(entry.createdAt);
         const timestamp = history ? displayHistoryTimestamp(createdAt, timezone, today) : displayTime(createdAt, timezone);
-        const entryPath = `/diary/entries/${entry.id}`;
-        const openEntry = (refine = false) => navigate(refine ? `${entryPath}?refine=1` : entryPath, { state: backState });
         return (
-          <Card key={entry.id} className={styles.entry} style={{ '--entry-color': color } as CSSProperties}>
-            <div className={styles.body}>
-              <div className={styles.entryHeader}>
-                <div className={styles.labels}>
-                  {entry.emotion && <EmotionChip emotion={entry.emotion} />}
-                  {entry.tags.map((tag) => <span key={tag} className={styles.tag}>{tag}</span>)}
-                  <time dateTime={entry.createdAt}>{timestamp}</time>
-                </div>
-                <button type="button" className={styles.edit} aria-label="Уточнить эмоцию" disabled={locked} onClick={() => openEntry(true)}>
-                  <IconPencil size={17} aria-hidden="true" />
-                </button>
-              </div>
-              <button type="button" aria-label="Открыть запись" className={`${styles.text} ym-hide-content`}
-                disabled={locked} onClick={() => openEntry()}>
-                {entry.text}
-              </button>
-              <div className={styles.actions}>
-                {confirmed ? (
-                  <span className={styles.confirmed}><IconCheck size={15} aria-hidden="true" />Подтверждено</span>
-                ) : (
-                  <span className={styles.inferred}>
-                    {entry.emotion ? 'Определено автоматически' : 'Эмоция не выбрана'} ·
-                    <button className={styles.link} type="button" disabled={locked} onClick={() => openEntry(true)}>уточнить</button>
-                  </span>
-                )}
-                <div className={styles.entryLinks}>
-                  <button type="button" className={styles.advice} disabled={locked || (!entry.advice && !entry.recommendation)} onClick={() => openEntry()}>
-                    <IconBook size={15} aria-hidden="true" /> Совет
-                  </button>
-                  {locked ? <span className={styles.link}>Подробнее</span>
-                    : <Link className={styles.link} to={entryPath} state={backState}>Подробнее</Link>}
-                </div>
-              </div>
-            </div>
-          </Card>
+          <EntryListCard key={entry.id} entry={entry} timestamp={timestamp} locked={locked} backState={backState}
+            onOpen={(href) => navigate(href, { state: backState })} />
         );
       })}
       {!history && totalPages > 1 && (

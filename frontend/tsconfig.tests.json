@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["../tests/frontend/**/*.ts", "../tests/frontend/**/*.tsx", ".react-router/types/**/*"],
+  "compilerOptions": {
+    "paths": {
+      "*": ["./node_modules/@types/*", "./node_modules/*"],
+      "@react-router/dev/routes": ["./node_modules/@react-router/dev/dist/routes.d.ts"]
+    }
+  }
+}

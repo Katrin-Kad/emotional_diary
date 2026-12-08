@@ -1,0 +1,29 @@
+.diary {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  padding-bottom: 36px;
+}
+
+.diary :is(h1, h2, p) { margin: 0; }
+
+@media (min-width: 1000px) {
+  .diary {
+    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-rows: 110px auto auto;
+    grid-template-areas: 'greeting week' 'form aside' 'entries aside';
+    gap: 24px 28px;
+  }
+
+  .form { grid-area: form; }
+  .entries { grid-area: entries; }
+
+  .diary[data-dialog] {
+    grid-template-rows: minmax(110px, auto) auto auto;
+    --diary-aside-offset: 0px;
+  }
+}
+
+@media (max-width: 620px) {
+  .diary { gap: 16px; }
+}

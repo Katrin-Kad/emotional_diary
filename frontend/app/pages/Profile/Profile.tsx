@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router';
 import { Button } from '../../components/ui';
-import PageFrame from '../../routes/PageFrame';
+import PageFrame from '../../components/PageFrame/PageFrame';
 import { useLogoutMutation } from '../../shared/api/auth/authApi';
 import { baseApi } from '../../shared/api/baseApi';
 import { resetTheme } from '../../shared/helpers/theme';

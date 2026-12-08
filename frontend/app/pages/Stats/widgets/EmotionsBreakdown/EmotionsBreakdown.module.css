@@ -1,0 +1,12 @@
+.emotionsCard {
+  margin-bottom: 16px;
+  composes: fadeUp from '../Stats.module.css';
+  --stats-entrance-delay: 0.2s;
+}
+
+.tagFilterRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}

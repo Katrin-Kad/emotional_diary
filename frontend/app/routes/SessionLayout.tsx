@@ -17,7 +17,3 @@ export default function SessionLayout() {
 
   return <Outlet />;
 }
-
-export function SessionPending() {
-  return <div className="spinner" role="status">Загрузка...</div>;
-}

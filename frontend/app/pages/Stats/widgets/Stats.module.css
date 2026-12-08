@@ -1,0 +1,65 @@
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fadeUp {
+  animation: fadeUp 0.4s ease var(--stats-entrance-delay, 0s) both;
+}
+
+.analyticsPage {
+  padding-bottom: 40px;
+}
+
+.sectionCard {
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.sectionCardTitle {
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 1rem;
+  color: var(--ui-accent);
+  margin-bottom: 16px;
+}
+
+.statRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.statLabel {
+  min-width: 90px;
+  font-family: var(--f-ui);
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: rgba(0, 0, 0, 0.69);
+}
+
+.statBarWrap {
+  flex: 1;
+  background: #f0f2f8;
+  border-radius: 6px;
+  height: 12px;
+  overflow: hidden;
+}
+
+.statBar {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+
+.statCount {
+  min-width: 20px;
+  text-align: right;
+  font-family: var(--f-ui);
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: rgba(0, 0, 0, 0.45);
+}

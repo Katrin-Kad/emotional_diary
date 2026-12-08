@@ -1,0 +1,49 @@
+.aside {
+  display: grid;
+  align-content: start;
+  gap: 20px;
+}
+
+.sideCard {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+  min-width: 0;
+  padding: 20px;
+}
+
+.sideCard :is(a, p) { font-size: 14px; }
+
+.sideCard p { color: var(--muted); }
+
+.sideCard a {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent-deep);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.sideCard a:hover { text-decoration: underline; }
+
+.sideHeading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sideHeading h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+@media (min-width: 1000px) {
+  .aside { grid-area: aside; margin-top: var(--diary-aside-offset, 40px); }
+}
+
+@media (max-width: 620px) {
+  .aside { gap: 16px; }
+}

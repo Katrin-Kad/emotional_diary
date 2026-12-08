@@ -1,0 +1,40 @@
+.greeting {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 14px;
+  text-wrap: pretty;
+}
+
+.greeting[data-dialog] {
+  align-items: flex-end;
+  scroll-margin-top: 16px;
+}
+
+.greeting h1 {
+  font-size: clamp(25px, 3.2vw, 42px);
+  letter-spacing: -.035em;
+  line-height: 1.13;
+}
+
+.greeting h1 + p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.greetingGhost {
+  width: 116px;
+  flex: none;
+}
+
+@media (min-width: 1000px) {
+  .greeting { grid-area: greeting; gap: 22px; }
+}
+
+@media (max-width: 620px) {
+  .greeting { min-height: 78px; }
+  .greeting h1 + p { font-size: 14px; }
+  .greetingGhost { width: 74px; height: 70px; }
+  .greetingGhost > div { transform: scale(.638); transform-origin: top left; }
+}

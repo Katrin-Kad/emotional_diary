@@ -1,0 +1,74 @@
+.analyticsGrid {
+  composes: fadeUp from '../Stats.module.css';
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  --stats-entrance-delay: 0.3s;
+}
+@media (max-width: 560px) {
+  .analyticsGrid { grid-template-columns: 1fr; }
+}
+
+.trendHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.trendHeader .trendTitle { margin-bottom: 0; }
+
+.trendPagination {
+  display: flex;
+  gap: 4px;
+}
+
+.pageBtn {
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid #d1d8f0;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1.1rem;
+  color: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+  line-height: 1;
+}
+.pageBtn:hover:not(:disabled) { border-color: var(--ui-accent); color: var(--ui-accent); }
+.pageBtn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+.trendList {
+  display: flex;
+  flex-direction: column;
+}
+
+.trendItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.07);
+}
+.trendItem:last-child { border-bottom: none; }
+
+.trendDate {
+  font-family: var(--f-ui);
+  font-weight: 400;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 0.88rem;
+}
+
+.trendEmotions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.trendEmotionText {
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 0.88rem;
+}

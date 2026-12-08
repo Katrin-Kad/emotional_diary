@@ -1,16 +1,16 @@
 import { type RouteConfig, index, layout, route } from '@react-router/dev/routes';
 
-const placeholder = 'routes/PlaceholderPage.tsx';
+const placeholder = 'pages/Placeholder/PlaceholderPage.tsx';
 
 export default [
-  ...(process.env.NODE_ENV === 'development' ? [route('dev/ui', 'routes/UiGallery.tsx')] : []),
+  ...(process.env.NODE_ENV === 'development' ? [route('dev/ui', 'pages/UiGallery/UiGallery.tsx')] : []),
   layout('routes/SessionLayout.tsx', [
     layout('components/AppShell/AppShell.tsx', [
-      index('routes/Home.tsx'),
+      index('pages/Home/Home.tsx'),
       layout('routes/RequireAuth.tsx', [
         route('diary', 'pages/Diary/Diary.tsx', [
-          route('history', 'pages/Diary/DiaryHistory.tsx'),
-          route('entries/:entryId', 'pages/Diary/DiaryEntryRoute.tsx'),
+          route('history', 'pages/DiaryHistory/DiaryHistory.tsx'),
+          route('entries/:entryId', 'pages/DiaryEntry/DiaryEntry.tsx'),
         ]),
         route('analytics', 'pages/Stats/Stats.tsx'),
         route('profile', 'pages/Profile/Profile.tsx'),

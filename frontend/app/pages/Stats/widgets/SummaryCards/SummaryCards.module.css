@@ -1,0 +1,38 @@
+.summaryRow {
+  composes: fadeUp from '../Stats.module.css';
+  display: flex;
+  gap: 16px;
+  margin-bottom: 24px;
+  --stats-entrance-delay: 0.1s;
+}
+
+.summaryCard {
+  flex: 1;
+  background: #fff;
+  border-radius: var(--radius);
+  padding: 28px 20px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.num {
+  font-family: var(--f-ui);
+  font-weight: 500;
+  font-size: 2.8rem;
+  color: #000;
+  line-height: 1;
+  margin-bottom: 6px;
+}
+
+.lbl {
+  font-family: var(--f-ui);
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+@media (max-width: 560px) {
+  .summaryRow { flex-wrap: wrap; }
+  .summaryCard { min-width: calc(50% - 8px); padding: 20px 12px; }
+  .num { font-size: 2.2rem; }
+}

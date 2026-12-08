@@ -3,7 +3,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default [
-  { ignores: ['build/**', 'dist/**', '.react-router/**'] },
+  { ignores: ['frontend/build/**', 'frontend/dist/**', 'frontend/.react-router/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
