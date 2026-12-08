@@ -76,7 +76,7 @@ export default function EntriesList({ date, today, timezone, onShowAll, onShowTo
                     <button className={styles.link} type="button" onClick={() => onSelect(entry, true)}>уточнить</button>
                   </span>
                 )}
-                <button type="button" className={styles.advice} disabled={!entry.recommendation} onClick={() => onSelect(entry, false)}>
+                <button type="button" className={styles.advice} disabled={!entry.advice && !entry.recommendation} onClick={() => onSelect(entry, false)}>
                   <IconBook size={15} aria-hidden="true" /> Совет
                 </button>
               </div>
