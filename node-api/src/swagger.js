@@ -1,5 +1,33 @@
 const swaggerJsdoc = require('swagger-jsdoc');
 
+function adviceOperation(rate) {
+  return {
+    tags: ['Advice'],
+    summary: rate ? 'Rate the advice for an entry' : 'Mark the advice for an entry as opened',
+    security: [{ cookieAuth: [] }],
+    parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+    requestBody: {
+      required: true,
+      content: { 'application/json': { schema: {
+        type: 'object',
+        required: rate ? ['entryId', 'rating'] : ['entryId'],
+        properties: {
+          entryId: { type: 'integer', minimum: 1 },
+          ...(rate ? { rating: { type: 'string', enum: ['up', 'down'] } } : {}),
+        },
+      } } },
+    },
+    responses: {
+      200: {
+        description: 'Current advice state',
+        content: { 'application/json': { schema: { $ref: '#/components/schemas/Advice' } } },
+      },
+      400: { description: 'Invalid advice action' },
+      404: { description: 'Advice is not assigned to this entry for the current user' },
+    },
+  };
+}
+
 const options = {
   definition: {
     openapi: '3.0.0',
@@ -23,6 +51,7 @@ const options = {
             status: { type: 'string', enum: ['pending', 'done'], description: 'Included when getting one entry' },
             confirm: { type: 'string', nullable: true, enum: ['yes', 'own', 'later', null] },
             recommendation: { type: 'string', nullable: true },
+            advice: { nullable: true, allOf: [{ $ref: '#/components/schemas/Advice' }] },
             tags: { type: 'array', items: { type: 'string' } },
             createdAt: { type: 'string', format: 'date-time' },
           },
@@ -50,10 +79,21 @@ const options = {
         },
         EntryReaction: {
           type: 'object',
-          required: ['empathy', 'placeholder'],
+          required: ['empathy', 'placeholder', 'advice'],
           properties: {
             empathy: { type: 'string', nullable: true },
             placeholder: { type: 'string', nullable: true },
+            advice: { nullable: true, allOf: [{ $ref: '#/components/schemas/Advice' }] },
+          },
+        },
+        Advice: {
+          type: 'object',
+          required: ['id', 'text', 'opened', 'rating'],
+          properties: {
+            id: { type: 'string' },
+            text: { type: 'string' },
+            opened: { type: 'boolean' },
+            rating: { type: 'string', nullable: true, enum: ['up', 'down', null] },
           },
         },
       },
@@ -156,6 +196,8 @@ const options = {
           },
         },
       },
+      '/advice/{id}/open': { post: adviceOperation(false) },
+      '/advice/{id}/rate': { post: adviceOperation(true) },
       '/stats/week': {
         get: {
           tags: ['Stats'],

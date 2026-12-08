@@ -20,7 +20,9 @@ test('Swagger publishes the two-step diary API', async () => {
   assert.ok(paths['/entries'].post.responses[201]);
   assert.ok(paths['/entries/{id}/confirm'].patch.responses[404]);
   assert.deepEqual(components.schemas.PendingEntry.required, ['id', 'guess', 'confidence', 'top3', 'alarm', 'needsChoice']);
-  assert.deepEqual(components.schemas.EntryReaction.required, ['empathy', 'placeholder']);
+  assert.deepEqual(components.schemas.EntryReaction.required, ['empathy', 'placeholder', 'advice']);
+  assert.ok(paths['/advice/{id}/open'].post.responses[200]);
+  assert.ok(paths['/advice/{id}/rate'].post.responses[404]);
 });
 
 test('diary entries are completed in two steps', { skip: !connectionString && 'Set TEST_DATABASE_URL to a test database' }, async (t) => {
@@ -54,7 +56,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
      RETURNING id`,
     [owner.id]
   );
-  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation']);
+  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown']);
 
   const scores = {
     грусть: 0.35, страх: 0.3, гнев: 0.15, нейтральный: 0.1, счастье: 0.05, энтузиазм: 0.04, отвращение: 0.01,
@@ -80,7 +82,11 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
   process.env.JWT_SECRET = 'two-step-diary-test';
   process.env.NO_PROXY = '127.0.0.1';
   process.env.NLP_SERVICE_URL = `http://127.0.0.1:${upstream.address().port}`;
-  const queryGraph = t.mock.fn(async () => ({ records: [] }));
+  let graphAdvice = [];
+  const queryGraph = t.mock.fn(async (_query, { emotion, tag }) => ({
+    records: graphAdvice.filter((advice) => advice.emotion === emotion && (advice.tag === tag || advice.tag === null))
+      .map((advice) => ({ get: (name) => advice[name] })),
+  }));
   t.mock.method(neo4j, 'driver', () => ({
     session: () => ({ run: queryGraph, close: async () => {} }),
   }));
@@ -88,7 +94,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
   const api = request(require('../src/app'));
   const tokenFor = (id) => jwt.sign({ id }, process.env.JWT_SECRET);
   const authenticated = (method, path, id = owner.id) => api[method](path).set('Cookie', `token=${tokenFor(id)}`);
-  const create = (body) => authenticated('post', '/entries').send({ text: 'synthetic entry', ...body });
+  const create = (body, userId) => authenticated('post', '/entries', userId).send({ text: 'synthetic entry', ...body });
   const confirm = (id, body, userId) => authenticated('patch', `/entries/${id}/confirm`, userId).send(body);
 
   await t.test('legacy entries retain their final emotion, score and recommendation', async () => {
@@ -96,7 +102,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal(body.pagination.total, 1);
     assert.deepEqual(body.data[0], {
       id: legacy.id, text: 'synthetic legacy entry', emotion: 'грусть', score: 0.9, confirm: null,
-      recommendation: 'synthetic recommendation', tags: [], createdAt: '2020-06-05T12:00:00.000Z',
+      recommendation: 'synthetic recommendation', advice: null, tags: [], createdAt: '2020-06-05T12:00:00.000Z',
     });
     const row = await client.query('SELECT status, emotion_final, confirm FROM entries WHERE id = $1', [legacy.id]);
     assert.deepEqual(row.rows[0], { status: 'done', emotion_final: 'грусть', confirm: null });
@@ -129,6 +135,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     await confirm(id, { emotion: 'страх', confirm: 'own' }).expect(200, {
       empathy: 'Похоже, тревожно. Давай по шагам.',
       placeholder: 'Что сейчас кажется самым тревожным?',
+      advice: null,
     });
     const done = (await authenticated('get', `/entries?date=${day}`).expect(200)).body;
     assert.equal(done.pagination.total, 1);
@@ -139,7 +146,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     const emotionStats = (await authenticated('get', `/stats/emotions?date=${day}`).expect(200)).body;
     assert.equal(emotionStats.страх, 1);
     assert.equal(emotionStats.грусть, 0);
-    assert.equal(queryGraph.mock.callCount(), 0);
+    assert.equal(queryGraph.mock.callCount(), 1);
 
     const refined = { emotion: 'счастье', confirm: 'own' };
     await Promise.all([confirm(id, refined).expect(200), confirm(id, refined).expect(200)]);
@@ -166,6 +173,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     await confirm(accepted.id, { confirm: 'yes' }).expect(200, {
       empathy: 'Понимаю. Грусти тоже нужно место.',
       placeholder: 'Грусти тоже нужно место. Что ещё на душе?',
+      advice: null,
     });
     const confirmed = (await authenticated('get', `/entries/${accepted.id}`).expect(200)).body;
     assert.equal(confirmed.emotion, 'грусть');
@@ -175,7 +183,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     const { body } = await create().expect(201);
     assert.equal(body.guess, 'грусть');
     assert.equal(body.needsChoice, true);
-    await confirm(body.id, { confirm: 'later' }).expect(200, { empathy: null, placeholder: null });
+    await confirm(body.id, { confirm: 'later' }).expect(200, { empathy: null, placeholder: null, advice: null });
     const detail = (await authenticated('get', `/entries/${body.id}`).expect(200)).body;
     assert.equal(detail.status, 'done');
     assert.equal(detail.emotion, 'грусть');
@@ -188,7 +196,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.deepEqual(body, { id: body.id, guess: null, confidence: null, top3: [], alarm: false, needsChoice: true });
     assert.equal((await authenticated('get', `/entries/${body.id}`).expect(200)).body.status, 'pending');
     await confirm(body.id, { confirm: 'yes' }).expect(400);
-    await confirm(body.id, { confirm: 'later' }).expect(200, { empathy: null, placeholder: null });
+    await confirm(body.id, { confirm: 'later' }).expect(200, { empathy: null, placeholder: null, advice: null });
     const detail = (await authenticated('get', `/entries/${body.id}`).expect(200)).body;
     assert.equal(detail.status, 'done');
     assert.equal(detail.emotion, null);
@@ -229,5 +237,47 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal(current.at(-1).today, true);
     await authenticated('get', '/stats/week?end=2020-02-31').expect(400);
     await api.get('/stats/week').expect(401);
+  });
+
+  await t.test('advice does not repeat within a round and a downvote comes last in the next round', async () => {
+    const emotion = 'энтузиазм';
+    const tag = 'работа';
+    graphAdvice = [
+      ...Array.from({ length: 5 }, (_, i) => ({ emotion, tag, id: `test-${i}`, text: `Synthetic advice ${i}` })),
+      { emotion, tag: null, id: 'emotion-only', text: 'Synthetic fallback' },
+    ];
+    async function addAdvice(user = owner.id, selectedTag = tag) {
+      const { body: { id } } = await create({ tag: selectedTag }, user).expect(201);
+      const { body: { advice } } = await confirm(id, { confirm: 'own', emotion }, user).expect(200);
+      return { id, advice };
+    }
+
+    const first = await addAdvice();
+    assert.deepEqual(first.advice, { id: 'test-0', text: 'Synthetic advice 0', opened: false, rating: null });
+    const adviceUrl = `/advice/${first.advice.id}`;
+    await authenticated('post', `${adviceUrl}/open`, other.id).send({ entryId: first.id }).expect(404);
+    await authenticated('post', `${adviceUrl}/rate`, other.id).send({ entryId: first.id, rating: 'down' }).expect(404);
+    await authenticated('post', `${adviceUrl}/rate`).send({ entryId: first.id, rating: 'invalid' }).expect(400);
+    await authenticated('post', `${adviceUrl}/open`).send({ entryId: first.id }).expect(200, { ...first.advice, opened: true });
+    const rated = { ...first.advice, opened: true, rating: 'down' };
+    await authenticated('post', `${adviceUrl}/rate`).send({ entryId: first.id, rating: 'down' }).expect(200, rated);
+    const reload = await authenticated('get', `/entries/${first.id}`).expect(200);
+    assert.deepEqual(reload.body.advice, rated);
+    const listed = (await authenticated('get', '/entries').expect(200)).body;
+    assert.deepEqual(listed.data.find(({ id }) => id === first.id).advice, rated);
+    const repeated = await confirm(first.id, { confirm: 'own', emotion }).expect(200);
+    assert.deepEqual(repeated.body.advice, rated);
+
+    const firstRound = [first];
+    for (let i = 0; i < 4; i++) firstRound.push(await addAdvice());
+    assert.deepEqual(firstRound.map(({ advice }) => advice.id), ['test-0', 'test-1', 'test-2', 'test-3', 'test-4']);
+    const secondRound = [];
+    for (let i = 0; i < 5; i++) secondRound.push((await addAdvice()).advice.id);
+    assert.deepEqual(secondRound, ['test-1', 'test-2', 'test-3', 'test-4', 'test-0']);
+    await authenticated('post', '/advice/test-1/rate').send({ entryId: firstRound[1].id, rating: 'down' }).expect(200);
+    assert.equal((await addAdvice()).advice.id, 'test-2');
+    assert.equal((await addAdvice(owner.id, 'отдых')).advice.id, 'emotion-only');
+    const parallel = await Promise.all([addAdvice(other.id), addAdvice(other.id)]);
+    assert.deepEqual(parallel.map(({ advice }) => advice.id).sort(), ['test-0', 'test-1']);
   });
 });

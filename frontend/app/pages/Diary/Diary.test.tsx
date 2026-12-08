@@ -5,7 +5,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { baseApi } from '../../shared/api/baseApi';
-import type { CreateEntryResult, Entry } from '../../shared/api/entries/entriesApi';
+import type { Advice, AdviceRating, CreateEntryResult, Entry } from '../../shared/api/entries/entriesApi';
 import { getEmotion } from '../../shared/helpers/emotions';
 import { localDate } from '../../shared/helpers/date';
 import auth, { setSession } from '../../shared/store/auth/authSlice';
@@ -22,12 +22,14 @@ function installApi(initialEntries: Entry[] = [], {
   needsChoice = false,
   beforeCreated,
   beforeConfirmed,
+  advice = null,
 }: {
   failFirstConfirmation?: boolean;
   guess?: CreateEntryResult['guess'];
   needsChoice?: boolean;
   beforeCreated?: Promise<void>;
   beforeConfirmed?: Promise<void>;
+  advice?: Advice | null;
 } = {}) {
   const entries = [...initialEntries];
   const writes: { method: string; path: string; body: Record<string, unknown> }[] = [];
@@ -59,7 +61,10 @@ function installApi(initialEntries: Entry[] = [], {
       );
       return Response.json({ timezone, data: filtered.slice(0, limit), pagination: { page: 1, limit, total: filtered.length } });
     }
-    const body = await request.json() as { text?: string; tag?: string; emotion?: Entry['emotion']; confirm?: Entry['confirm'] };
+    const body = await request.json() as {
+      text?: string; tag?: string; emotion?: Entry['emotion']; confirm?: Entry['confirm'];
+      entryId?: number; rating?: AdviceRating;
+    };
     writes.push({ method: request.method, path: url.pathname, body });
     if (request.method === 'POST' && url.pathname === '/entries') {
       await beforeCreated;
@@ -76,6 +81,7 @@ function installApi(initialEntries: Entry[] = [], {
       if (pending) {
         pending.emotion = body.emotion ?? pending.emotion;
         pending.confirm = body.confirm ?? null;
+        pending.advice = body.confirm === 'later' ? null : advice;
         entries.unshift(pending);
         pending = undefined;
       } else {
@@ -86,7 +92,14 @@ function installApi(initialEntries: Entry[] = [], {
         }
       }
       const emotion = body.emotion ? getEmotion(body.emotion) : null;
-      return Response.json({ empathy: emotion?.empathy ?? null, placeholder: emotion?.placeholder ?? null });
+      return Response.json({ empathy: emotion?.empathy ?? null, placeholder: emotion?.placeholder ?? null,
+        advice: body.confirm === 'later' ? null : advice });
+    }
+    if (request.method === 'POST' && url.pathname.startsWith('/advice/')) {
+      const entry = entries.find(({ id }) => id === body.entryId);
+      if (!entry?.advice) return Response.json({}, { status: 404 });
+      entry.advice = { ...entry.advice, opened: true, rating: body.rating ?? entry.advice.rating };
+      return Response.json(entry.advice);
     }
     throw new Error(`Unexpected request ${request.method} ${url.pathname}`);
   });
@@ -94,7 +107,7 @@ function installApi(initialEntries: Entry[] = [], {
 }
 
 function makeEntry(id: number, text: string, emotion: Entry['emotion'], confirm: Entry['confirm'], time: Date, tags: string[] = []): Entry {
-  return { id, text, emotion, confirm, score: 0.9, recommendation: null, tags, createdAt: time.toISOString() };
+  return { id, text, emotion, confirm, score: 0.9, recommendation: null, advice: null, tags, createdAt: time.toISOString() };
 }
 
 function openDiary() {
@@ -177,6 +190,30 @@ const fillDraft = async (user: ReturnType<typeof userEvent.setup>) => {
   await user.type(screen.getByRole('textbox', { name: 'Текст записи' }), 'Синтетический ответ');
   await user.click(screen.getByRole('button', { name: 'Сохранить запись' }));
 };
+
+test('opens advice after confirmation and shows its saved rating in the diary after reopening', async () => {
+  const writes = installApi([], {
+    advice: { id: 'test:1', text: 'Тестовый совет для проверки интерфейса', opened: false, rating: null },
+  });
+  const user = userEvent.setup();
+  const close = openDiary();
+  await fillDraft(user);
+  expect(screen.queryByRole('button', { name: 'Есть совет на такой случай' })).toBeNull();
+  await user.click(await screen.findByRole('button', { name: 'Да' }));
+  await user.click(await screen.findByRole('button', { name: 'Есть совет на такой случай' }));
+  expect(await screen.findByText('Тестовый совет для проверки интерфейса')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Не очень' }));
+  expect(await screen.findByText('Понял. В следующий раз предложу другой.')).toBeTruthy();
+  expect(writes.slice(-2)).toEqual([
+    { method: 'POST', path: '/advice/test%3A1/open', body: { entryId: 8 } },
+    { method: 'POST', path: '/advice/test%3A1/rate', body: { entryId: 8, rating: 'down' } },
+  ]);
+  close();
+  const closeReloaded = openDiary();
+  await user.click(await screen.findByRole('button', { name: 'Совет' }));
+  expect(await screen.findByText('Отмечено: не очень')).toBeTruthy();
+  closeReloaded();
+});
 
 test('keeps the form locked and delays the effect until the server confirms the chosen emotion', async () => {
   let releaseCreate = () => {};

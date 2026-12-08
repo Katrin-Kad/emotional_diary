@@ -1,5 +1,6 @@
 const driver = require('./neo4j');
 const emotions = require('./emotions');
+const { seedAdvice } = require('./seedAdvice');
 
 const OPPOSITES = [
   ['счастье',    'грусть'],
@@ -136,7 +137,7 @@ async function initNeo4j() {
       await session.run(
         `MERGE (em:Emotion {name: $name})
          SET em.color = $color, em.animation = $animation, em.empathy = $empathy,
-             em.placeholder = $placeholder, em.recommendation = $recommendation
+             em.placeholder = $placeholder, em.recommendation = coalesce(em.recommendation, $recommendation)
          REMOVE em.uiStyle, em.accentColor`,
         e
       );
@@ -215,11 +216,12 @@ async function initNeo4j() {
       await session.run(
         `MATCH (t:Tag {name: $tag}), (em:Emotion {name: $emotion})
          MERGE (t)-[r:RULE]->(em)
-         SET r.recommendation = $recommendation`,
+         SET r.recommendation = coalesce(r.recommendation, $recommendation)`,
         { tag, emotion, recommendation }
       );
     }
 
+    await seedAdvice(session);
     console.log('Neo4j knowledge graph initialized successfully');
 
   } catch (err) {

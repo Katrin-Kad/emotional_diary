@@ -1,6 +1,9 @@
 import { baseApi } from '../baseApi';
 import type { Emotion } from '../../helpers/emotions';
 
+export type AdviceRating = 'up' | 'down';
+export type Advice = { id: string; text: string; opened: boolean; rating: AdviceRating | null };
+
 export interface Entry {
   id: number;
   text: string;
@@ -8,6 +11,7 @@ export interface Entry {
   score: number | null;
   confirm: EntryConfirmation | null;
   recommendation: string | null;
+  advice: Advice | null;
   tags: string[];
   createdAt: string;
 }
@@ -42,7 +46,8 @@ export interface CreateEntryResult {
 export type EntryConfirmation = 'yes' | 'own' | 'later';
 
 type ConfirmEntryRequest = { id: number; confirm: EntryConfirmation; emotion?: Emotion };
-type ConfirmEntryResult = { empathy: string | null; placeholder: string | null };
+type ConfirmEntryResult = { empathy: string | null; placeholder: string | null; advice: Advice | null };
+type AdviceAction = { id: string; entryId: number };
 
 export const entriesApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
@@ -72,7 +77,18 @@ export const entriesApi = baseApi.injectEndpoints({
       query: (id) => ({ url: `/entries/${id}`, method: 'DELETE' }),
       invalidatesTags: [{ type: 'Entries', id: 'LIST' }],
     }),
+    openAdvice: builder.mutation<Advice, AdviceAction>({
+      query: ({ id, entryId }) => ({ url: `/advice/${encodeURIComponent(id)}/open`, method: 'POST', body: { entryId } }),
+      invalidatesTags: (_result, error, { entryId }) => error ? [] : [{ type: 'Entries', id: entryId }],
+    }),
+    rateAdvice: builder.mutation<Advice, AdviceAction & { rating: AdviceRating }>({
+      query: ({ id, ...body }) => ({ url: `/advice/${encodeURIComponent(id)}/rate`, method: 'POST', body }),
+      invalidatesTags: (_result, error, { entryId }) => error ? [] : [{ type: 'Entries', id: entryId }],
+    }),
   }),
 });
 
-export const { useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useDeleteEntryMutation } = entriesApi;
+export const {
+  useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useDeleteEntryMutation,
+  useOpenAdviceMutation, useRateAdviceMutation,
+} = entriesApi;

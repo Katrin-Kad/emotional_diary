@@ -3,6 +3,7 @@ const emotions = require('../db/emotions');
 const { ENTRY_DAY } = require('../db/localDay');
 const { CONFIDENCE_THRESHOLD } = require('../config/diary');
 const nlpService = require('../services/nlpService');
+const { assignAdvice, ENTRY_ADVICE } = require('../services/adviceService');
 
 const CONFIRMATIONS = ['yes', 'own', 'later'];
 
@@ -72,11 +73,14 @@ exports.confirmEntry = async (req, res) => {
 
     const dbClient = await db.connect();
     let finalEmotion;
+    let advice = null;
     try {
       await dbClient.query('BEGIN');
       const { rows: [entry] } = await dbClient.query(
-        `SELECT status, confirm, emotion_nlp, emotion_final
-         FROM entries WHERE id = $1 AND user_id = $2 FOR UPDATE`,
+        `SELECT status, confirm, emotion_nlp, emotion_final,
+                (SELECT t.name FROM entry_tags et JOIN tags t ON t.id = et.tag_id
+                 WHERE et.entry_id = e.id ORDER BY t.id LIMIT 1) AS tag
+         FROM entries e WHERE e.id = $1 AND e.user_id = $2 FOR UPDATE`,
         [entryId, req.user.id]
       );
       if (!entry) {
@@ -108,6 +112,9 @@ exports.confirmEntry = async (req, res) => {
           [entryId, req.user.id, finalEmotion, confirm]
         );
       }
+      if (confirm !== 'later') {
+        advice = await assignAdvice(dbClient, { userId: req.user.id, entryId, emotion: finalEmotion, tag: entry.tag });
+      }
       await dbClient.query('COMMIT');
     } catch (error) {
       await dbClient.query('ROLLBACK');
@@ -117,7 +124,7 @@ exports.confirmEntry = async (req, res) => {
     }
 
     const reaction = confirm === 'later' ? null : definitions.find(({ name }) => name === finalEmotion);
-    res.json({ empathy: reaction?.empathy ?? null, placeholder: reaction?.placeholder ?? null });
+    res.json({ empathy: reaction?.empathy ?? null, placeholder: reaction?.placeholder ?? null, advice });
   } catch {
     console.error('Failed to confirm diary entry');
     res.status(500).json({ error: 'Server error' });
@@ -146,7 +153,7 @@ exports.getEntries = async (req, res) => {
 
     let query = `
       SELECT e.id, e.text, e.emotion_final AS emotion, COALESCE(e.confidence, e.emotion_score) AS score,
-             e.confirm, e.recommendation, e.created_at,
+             e.confirm, e.recommendation, e.created_at, ${ENTRY_ADVICE},
              COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
       FROM entries e
       JOIN users u ON u.id = e.user_id
@@ -170,6 +177,7 @@ exports.getEntries = async (req, res) => {
         score: r.score,
         confirm: r.confirm,
         recommendation: r.recommendation,
+        advice: r.advice,
         tags: r.tags,
         createdAt: r.created_at,
       })),
@@ -189,7 +197,7 @@ exports.getEntry = async (req, res) => {
   try {
     const result = await db.query(
       `SELECT e.id, e.text, e.emotion_final AS emotion, COALESCE(e.confidence, e.emotion_score) AS score,
-              e.status, e.confirm, e.recommendation, e.created_at,
+              e.status, e.confirm, e.recommendation, e.created_at, ${ENTRY_ADVICE},
               COALESCE(array_agg(t.name) FILTER (WHERE t.name IS NOT NULL), '{}') AS tags
        FROM entries e
        LEFT JOIN entry_tags et ON et.entry_id = e.id
@@ -210,6 +218,7 @@ exports.getEntry = async (req, res) => {
       status: r.status,
       confirm: r.confirm,
       recommendation: r.recommendation,
+      advice: r.advice,
       tags: r.tags,
       createdAt: r.created_at,
     });

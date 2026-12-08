@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { preloadGhostReaction } from '../../../../components/Ghost/ghostAssets';
-import { useConfirmEntryMutation, useCreateEntryMutation, type CreateEntryRequest, type CreateEntryResult } from '../../../../shared/api/entries/entriesApi';
+import { useConfirmEntryMutation, useCreateEntryMutation, type Advice, type CreateEntryRequest, type CreateEntryResult } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
 import { ym } from '../../../../shared/helpers/ym';
@@ -19,7 +19,7 @@ export type Dialog =
   | { step: 'think'; text: string }
   | EntryPrompt
   | { step: 'later'; guess: Emotion | null }
-  | { step: 'react'; emotion: Emotion; empathy: string; placeholder: string; effect: { point: Point; startedAt: number } | null };
+  | { step: 'react'; entryId: number; advice: Advice | null; emotion: Emotion; empathy: string; placeholder: string; effect: { point: Point; startedAt: number } | null };
 
 export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'full') {
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -65,6 +65,8 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
         const { empathy, placeholder } = getEmotion(answer.emotion);
         setDialog({
           step: 'react',
+          entryId: prompt.entry.id,
+          advice: response.advice ?? null,
           emotion: answer.emotion,
           empathy: mode === 'off' ? 'Записал.' : response.empathy ?? empathy,
           placeholder: response.placeholder ?? placeholder,

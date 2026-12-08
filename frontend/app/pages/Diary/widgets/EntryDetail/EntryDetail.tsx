@@ -16,6 +16,7 @@ import { localDate } from '../../../../shared/helpers/date';
 import { useAppSelector } from '../../../../shared/store/hooks';
 import { useConfirmEntryMutation, useDeleteEntryMutation, type Entry } from '../../../../shared/api/entries/entriesApi';
 import styles from './EntryDetail.module.css';
+import AdviceCard from '../AdviceCard/AdviceCard';
 
 type TablerIconComponent = typeof IconStar;
 
@@ -77,7 +78,7 @@ export default function EntryDetail({ entry, refine, onBack }: EntryDetailProps)
   const emotionColor = emotion?.color ?? 'var(--muted)';
 
   const { data: stratData, isLoading } = useGetStrategiesQuery(
-    !refine && entry.emotion && entry.recommendation ? { emotion: entry.emotion, tag: primaryTag } : skipToken,
+    !refine && !entry.advice && entry.emotion && entry.recommendation ? { emotion: entry.emotion, tag: primaryTag } : skipToken,
   );
   const sphere = stratData?.sphere ?? null;
   const empathy = stratData?.empathy ?? null;
@@ -145,7 +146,10 @@ export default function EntryDetail({ entry, refine, onBack }: EntryDetailProps)
           </div>
         </div>}
 
-        {!refine && entry.recommendation && <div className={styles.card}>
+        {!refine && entry.advice && (
+          <AdviceCard key={entry.advice.id} advice={entry.advice} entryId={entry.id} />
+        )}
+        {!refine && !entry.advice && entry.recommendation && <div className={styles.card}>
           <div className={styles.mascotRow}>
             <div className={styles.emotionCircle} style={{ background: `color-mix(in srgb, ${emotionColor} 20%, transparent)` }}>
               <EmotionIcon size={28} color={emotionColor} />
