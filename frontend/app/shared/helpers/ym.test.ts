@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { VARIANT } from './variant';
-import { ym, YM_ID } from './ym';
+import { initMetrica, ym, YM_ID } from './ym';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -21,6 +21,35 @@ test('forwards only approved goal parameters to Metrica', () => {
   expect(metrica.mock.calls).toEqual([
     [YM_ID, 'reachGoal', 'entry_submitted', { emotion: 'грусть', tags: ['друзья'], variant: VARIANT }],
     [YM_ID, 'reachGoal', 'tab_diary', { variant: VARIANT }],
-    [YM_ID, 'hit', '/diary'],
+    [YM_ID, 'hit', '/diary', { referer: '' }],
   ]);
+});
+
+test('omits entry IDs and history filters from analytics URLs', () => {
+  const metrica = vi.fn();
+  vi.stubGlobal('ym', metrica);
+  const oldUrl = window.location.href;
+  const referrer = vi.spyOn(document, 'referrer', 'get')
+    .mockReturnValue(window.location.origin + '/diary/entries/42?refine=1');
+  try {
+    window.history.replaceState(null, '', '/diary/entries/37?refine=1');
+    initMetrica();
+    expect(metrica).toHaveBeenCalledWith(YM_ID, 'init', expect.objectContaining({
+      url: window.location.origin + '/diary/entries',
+      referrer: window.location.origin + '/diary/entries',
+      clickmap: false,
+    }));
+    ym('hit', '/diary/entries/37?refine=1');
+    ym('hit', '/DIARY/ENTRIES/38/');
+    ym('hit', '/diary/history?date=2026-12-08');
+    expect(metrica.mock.calls.slice(-3)).toEqual([
+      [YM_ID, 'hit', '/diary/entries', { referer: window.location.origin + '/diary/entries' }],
+      [YM_ID, 'hit', '/diary/entries', { referer: window.location.origin + '/diary/entries' }],
+      [YM_ID, 'hit', '/diary/history', { referer: window.location.origin + '/diary/entries' }],
+    ]);
+  } finally {
+    window.history.replaceState(null, '', oldUrl);
+    referrer.mockRestore();
+    document.getElementById('affecta-metrica')?.remove();
+  }
 });

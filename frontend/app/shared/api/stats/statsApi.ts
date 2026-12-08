@@ -37,35 +37,42 @@ export interface GetTrendsArgs {
   to?: string;
 }
 
+const diaryChanges = [{ type: 'Entries', id: 'LIST' }] as const;
+
 export const statsApi = baseApi.injectEndpoints({
   endpoints: (builder) => ({
     getStatsSummary: builder.query<StatsSummary, void>({
       query: () => '/stats/summary',
+      providesTags: diaryChanges,
     }),
     getInsight: builder.query<Insight, void>({
       query: () => '/stats/insight',
+      providesTags: diaryChanges,
     }),
     getEmotionStats: builder.query<EmotionStats, GetEmotionStatsArgs | void>({
       query: (args) => ({
         url: '/stats/emotions',
         params: { ...(args?.date ? { date: args.date } : {}), ...(args?.tag ? { tag: args.tag } : {}) },
       }),
+      providesTags: diaryChanges,
     }),
     getTagStats: builder.query<TagStats, GetTagStatsArgs | void>({
       query: (args) => ({
         url: '/stats/tags',
         params: args?.date ? { date: args.date } : {},
       }),
+      providesTags: diaryChanges,
     }),
     getTrends: builder.query<TrendPoint[], GetTrendsArgs>({
       query: ({ from, to }) => ({
         url: '/stats/trends',
         params: { ...(from ? { from } : {}), ...(to ? { to } : {}) },
       }),
+      providesTags: diaryChanges,
     }),
     getDiaryWeek: builder.query<DiaryDay[], string>({
       query: (end) => ({ url: '/stats/week', params: { end } }),
-      providesTags: [{ type: 'Entries', id: 'LIST' }],
+      providesTags: diaryChanges,
     }),
   }),
 });

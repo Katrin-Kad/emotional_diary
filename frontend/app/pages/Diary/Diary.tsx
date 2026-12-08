@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
+import { useOutlet } from 'react-router';
 import Ghost from '../../components/Ghost/Ghost';
 import { preloadGhostPosters } from '../../components/Ghost/ghostAssets';
 import NewEntryForm from './widgets/NewEntryForm/NewEntryForm';
 import EntriesList from './widgets/EntriesList/EntriesList';
-import EntryDetail from './widgets/EntryDetail/EntryDetail';
 import DiaryWeek from './widgets/DiaryWeek';
 import DiaryAside from './widgets/DiaryAside';
 import GhostDialog from './widgets/GhostDialog/GhostDialog';
@@ -12,29 +12,35 @@ import { useGhostDialog } from './widgets/GhostDialog/useGhostDialog';
 import { displayTime, greeting } from './diaryDates';
 import { localDate } from '../../shared/helpers/date';
 import { useAppSelector } from '../../shared/store/hooks';
-import { useGetEntriesQuery, type CreateEntryRequest, type Entry } from '../../shared/api/entries/entriesApi';
+import { useGetEntriesQuery, type CreateEntryRequest } from '../../shared/api/entries/entriesApi';
 import { getEmotion } from '../../shared/helpers/emotions';
 import styles from './Diary.module.css';
 
 const BREATH_DURATION_MS = 30_000;
 
+export interface DiaryNavigationContext {
+  today: string;
+  timezone: string;
+}
+
 export default function Diary() {
   const timezone = useAppSelector((state) => state.auth.timezone);
   const [now, setNow] = useState(() => new Date());
   const today = localDate(timezone, now);
-  const [date, setDate] = useState<string | null | undefined>();
+  const [date, setDate] = useState<string>();
   const [weekEnd, setWeekEnd] = useState<string>();
-  const [selection, setSelection] = useState<{ entry: Entry; refine: boolean } | null>(null);
   const { data: latest } = useGetEntriesQuery({ limit: 1, withEmotion: true });
   const selectedDate = date === undefined ? today : date;
   const [draft, setDraft] = useState<CreateEntryRequest>({ text: '', tag: null });
   const [exercise, setExercise] = useState<{ entryId: number; active: boolean }>();
   const greetingElement = useRef<HTMLElement>(null);
+  const outlet = useOutlet({ today, timezone } satisfies DiaryNavigationContext);
+  const hasChild = Boolean(outlet);
   const flow = useGhostDialog(() => {
     setDraft({ text: '', tag: null });
     showToday();
   });
-  const { dialog } = flow;
+  const { dialog, close } = flow;
   const step = dialog?.step;
   const effect = dialog?.step === 'react' ? dialog.effect : null;
   const currentExercise = dialog?.step === 'react' && dialog.entryId === exercise?.entryId ? exercise : undefined;
@@ -46,6 +52,10 @@ export default function Diary() {
     : lastEmotion ? getEmotion(lastEmotion).placeholder : undefined;
 
   useEffect(preloadGhostPosters, []);
+
+  useEffect(() => {
+    if (hasChild && !flow.waiting) close();
+  }, [hasChild, flow.waiting, close]);
 
   useEffect(() => {
     if (!currentExercise?.active) return;
@@ -75,9 +85,7 @@ export default function Diary() {
     document.getElementById('diary-entry-text')?.focus({ preventScroll: true });
   }
 
-  if (selection) {
-    return <EntryDetail entry={selection.entry} refine={selection.refine} onBack={() => setSelection(null)} />;
-  }
+  if (outlet) return outlet;
 
   return (
     <div className={styles.diary} data-dialog={step}>
@@ -104,13 +112,7 @@ export default function Diary() {
           error={flow.error} onDraftChange={setDraft} onSubmit={flow.submit} />
       </div>
       <div className={styles.entries}>
-        <EntriesList key={selectedDate ?? 'all'} date={selectedDate} today={today}
-          timezone={timezone} onShowAll={() => setDate(null)} onShowToday={showToday}
-          onSelect={(entry, refine) => {
-            if (flow.waiting) return;
-            flow.close();
-            setSelection({ entry, refine });
-          }} />
+        <EntriesList key={selectedDate} date={selectedDate} today={today} timezone={timezone} locked={flow.waiting} />
       </div>
       <DiaryAside />
     </div>

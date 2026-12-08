@@ -1,205 +1,117 @@
-.page {
-  font-family: var(--f-ui);
-}
-
-.refineChoices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 14px 0 18px;
-}
-
-.topBar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.backBtn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 10px;
-  border: 1.5px solid #d8ddf0;
-  background: transparent;
-  color: rgba(0, 0, 0, 0.45);
-  cursor: pointer;
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-.backBtn:hover { border-color: var(--ui-accent); color: var(--ui-accent); }
-
-.headerTitle {
-  font-family: var(--f-ui);
-  font-weight: 700;
-  font-size: 1.1rem;
-  color: var(--ui-accent);
-}
-
 .content {
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 28px 24px 48px;
-  display: flex;
-  flex-direction: column;
+  display: grid;
   gap: 14px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding-bottom: 36px;
 }
 
-@media (max-width: 640px) {
-  .content { padding: 16px 12px 32px; }
-  .recommendedBadge { display: none; }
-  .strategyCard { gap: 10px; padding: 12px; }
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  color: var(--accent-deep);
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.card {
-  background: #fff;
-  border-radius: 16px;
-  padding: 20px 24px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+.backLink:hover { text-decoration: underline; }
+
+button.backLink {
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
 }
 
-.timestamp {
-  font-size: 0.78rem;
-  color: rgba(0, 0, 0, 0.35);
-  margin-bottom: 10px;
+.title {
+  font-size: clamp(22px, 3vw, 28px);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+.record,
+.strategies {
+  display: grid;
+  gap: 12px;
+}
+
+.record h2,
+.strategies h2 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 .entryText {
-  font-size: 0.95rem;
-  line-height: 1.65;
-  color: rgba(0, 0, 0, 0.69);
-  margin: 0 0 14px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-.tagsRow {
+.timestamp,
+.sphere {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.metadata,
+.refineChoices,
+.controls {
   display: flex;
-  gap: 8px;
+  align-items: center;
   flex-wrap: wrap;
+  gap: 8px;
 }
 
-.tagChip {
-  padding: 3px 12px;
-  border-radius: 20px;
-  border: 1.5px solid #d1d8f0;
-  font-size: 0.8rem;
-  color: rgba(0, 0, 0, 0.55);
+.tag {
+  padding: 5px 10px;
+  border-radius: var(--r-pill);
+  background: var(--bg);
+  color: var(--muted);
+  text-transform: capitalize;
+  font-size: 13px;
 }
 
-.emotionRow {
+.strategy {
   display: flex;
   align-items: center;
-  gap: 10px;
-}
-
-.emotionDot {
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.emotionName {
-  font-size: 0.95rem;
-  font-weight: 500;
-  color: rgba(0, 0, 0, 0.69);
-  flex: 1;
-}
-
-.sphereBadge {
-  font-size: 0.78rem;
-  color: rgba(0, 0, 0, 0.35);
-}
-
-.mascotRow {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-}
-
-.emotionCircle {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.mascotText { flex: 1; }
-
-.empathy {
-  font-size: 0.7rem;
-  color: rgba(0, 0, 0, 0.35);
-  margin-bottom: 5px;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-weight: 600;
-}
-
-.recommendation {
-  font-size: 0.95rem;
-  line-height: 1.6;
-  color: rgba(0, 0, 0, 0.69);
-}
-
-.strategiesSection {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.strategiesTitle {
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: rgba(0, 0, 0, 0.35);
-  margin-bottom: 2px;
-}
-
-.strategyCard {
-  background: #fff;
-  border-radius: 14px;
+  flex-wrap: wrap;
   padding: 14px 16px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+  gap: 10px;
 }
 
 .strategyIcon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  border-radius: var(--r-field);
+  background: var(--accent-soft);
+  color: var(--accent-deep);
 }
 
-.strategyInfo { flex: 1; min-width: 0; }
-
-.strategyName {
-  font-size: 0.92rem;
-  font-weight: 500;
-  color: rgba(0, 0, 0, 0.69);
-  margin-bottom: 2px;
+.strategyInfo {
+  flex: 1 1 160px;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
-.strategyMeta {
-  font-size: 0.78rem;
-  color: rgba(0, 0, 0, 0.35);
+.strategyInfo p { font-weight: 500; }
+
+.recommended {
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  color: var(--accent-deep);
+  font-size: 12px;
 }
 
-.recommendedBadge {
-  padding: 4px 12px;
-  border-radius: 20px;
-  border: 1.5px solid var(--ui-accent);
-  font-size: 0.72rem;
-  color: var(--ui-accent);
-  white-space: nowrap;
-  flex-shrink: 0;
+.action { justify-self: start; }
+.delete { color: #a42620; }
+
+@media (max-width: 520px) {
+  .record { padding: 16px; }
 }

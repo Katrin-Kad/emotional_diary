@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { preloadGhostReaction } from '../../../../components/Ghost/ghostAssets';
 import { useConfirmEntryMutation, useCreateEntryMutation, type Advice, type CreateEntryRequest, type CreateEntryResult } from '../../../../shared/api/entries/entriesApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
@@ -30,6 +30,7 @@ function makePrompt(entry: CreateEntryResult, text: string): EntryPrompt {
 
 export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'full') {
   const [dialog, setDialog] = useState<Dialog | null>(null);
+  const close = useCallback(() => setDialog(null), []);
   const [error, setError] = useState('');
   const [createEntry] = useCreateEntryMutation();
   const [confirmEntry] = useConfirmEntryMutation();
@@ -110,5 +111,5 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
     if (prompt?.attempt?.failed) void send(prompt.attempt.answer, prompt.attempt.point);
   }
 
-  return { dialog, error, waiting, submit, send, continueAfterCare, showPicker, back, retry, close: () => setDialog(null) };
+  return { dialog, error, waiting, submit, send, continueAfterCare, showPicker, back, retry, close };
 }

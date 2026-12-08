@@ -78,9 +78,9 @@ test('records one hit per pathname and omits the query string', async () => {
   expect(analytics).toHaveBeenCalledWith(YM_ID, 'init', expect.objectContaining({ defer: true, webvisor: false }));
   await waitFor(() => {
     expect(analytics.mock.calls.filter((call) => call[1] === 'hit')).toEqual([
-      [YM_ID, 'hit', '/articles'],
-      [YM_ID, 'hit', '/articles/test-article'],
-      [YM_ID, 'hit', '/articles'],
+      [YM_ID, 'hit', '/articles', { referer: '' }],
+      [YM_ID, 'hit', '/articles/test-article', { referer: '' }],
+      [YM_ID, 'hit', '/articles', { referer: '' }],
     ]);
   });
 });

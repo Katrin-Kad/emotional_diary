@@ -31,6 +31,8 @@ export interface GetEntriesArgs {
   withEmotion?: boolean;
 }
 
+const HISTORY_PAGE_SIZE = 20;
+
 export interface CreateEntryRequest {
   text: string;
   tag: string | null;
@@ -66,6 +68,25 @@ export const entriesApi = baseApi.injectEndpoints({
               { type: 'Entries' as const, id: 'LIST' },
             ]
           : [{ type: 'Entries' as const, id: 'LIST' }],
+    }),
+    getEntry: builder.query<Entry & { status: 'pending' | 'done' }, number>({
+      query: (id) => `/entries/${id}`,
+      providesTags: (_result, _error, id) => [{ type: 'Entries', id }],
+    }),
+    getEntryHistory: builder.infiniteQuery<EntriesPage, string | null, number>({
+      infiniteQueryOptions: {
+        initialPageParam: 1,
+        getNextPageParam: ({ pagination }) => pagination.page * pagination.limit < pagination.total
+          ? pagination.page + 1 : undefined,
+      },
+      query: ({ queryArg: date, pageParam: page }) => ({
+        url: '/entries',
+        params: { page, limit: HISTORY_PAGE_SIZE, ...(date ? { date } : {}) },
+      }),
+      providesTags: (result) => [
+        { type: 'Entries', id: 'LIST' },
+        ...(result?.pages.flatMap(({ data }) => data.map(({ id }) => ({ type: 'Entries' as const, id }))) ?? []),
+      ],
     }),
     createEntry: builder.mutation<CreateEntryResult, CreateEntryRequest>({
       query: (body) => ({ url: '/entries', method: 'POST', body }),
@@ -106,7 +127,8 @@ export const entriesApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useSaveMoodMutation, useDeleteEntryMutation,
+  useGetEntriesQuery, useGetEntryQuery, useGetEntryHistoryInfiniteQuery, useCreateEntryMutation,
+  useConfirmEntryMutation, useSaveMoodMutation, useDeleteEntryMutation,
   useGetGoodEntriesQuery, useSaveGoodEntryMutation, useLazyGetGoodMemoryQuery,
   useOpenAdviceMutation, useRateAdviceMutation,
 } = entriesApi;
