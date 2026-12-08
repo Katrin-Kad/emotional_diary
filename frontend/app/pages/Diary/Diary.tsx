@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Ghost from '../../components/Ghost/Ghost';
-import { preloadGhostReactions } from '../../components/Ghost/ghostAssets';
+import { preloadGhostPosters } from '../../components/Ghost/ghostAssets';
 import NewEntryForm from './widgets/NewEntryForm/NewEntryForm';
 import EntriesList from './widgets/EntriesList/EntriesList';
 import EntryDetail from './widgets/EntryDetail/EntryDetail';
@@ -38,7 +38,7 @@ export default function Diary() {
   const placeholder = dialog?.step === 'react' ? dialog.placeholder
     : lastEmotion ? getEmotion(lastEmotion).placeholder : undefined;
 
-  useEffect(preloadGhostReactions, []);
+  useEffect(preloadGhostPosters, []);
 
   useEffect(() => {
     const timer = setInterval(() => setNow(new Date()), 15_000);

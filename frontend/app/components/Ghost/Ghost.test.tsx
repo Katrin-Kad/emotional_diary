@@ -2,6 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import type { Emotion } from '../../shared/helpers/emotions';
 import Ghost from './Ghost';
+import { GHOST_MOTION_QUERY, preloadGhostPosters, preloadGhostReaction } from './ghostAssets';
 
 const cases: [Emotion, string | null][] = [
   ['счастье', 'happy'],
@@ -16,6 +17,7 @@ const cases: [Emotion, string | null][] = [
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 test.each(cases)('uses the asset and still image from the design for %s', (emotion, name) => {
@@ -24,7 +26,7 @@ test.each(cases)('uses the asset and still image from the design for %s', (emoti
 
   if (name) {
     expect(picture?.querySelector('source')?.getAttribute('media')).toBe('(prefers-reduced-motion: no-preference)');
-    expect(picture?.querySelector('source')?.getAttribute('srcset')).toBe(`/mascot/ghost-${name}.webp`);
+    expect(picture?.querySelector('source')?.getAttribute('srcset')).toBe(`/mascot/ghost-${name}.png`);
     expect(picture?.querySelector('img')?.getAttribute('src')).toBe(`/mascot/ghost-${name}-poster.png`);
   } else {
     expect(picture?.querySelector('source')).toBeNull();
@@ -50,6 +52,35 @@ test('each new reaction gets six and a half seconds before switching to idle', (
 
   act(() => vi.advanceTimersByTime(1));
   expect(currentState()).toBe('idle');
-  expect(container.querySelector('source')?.getAttribute('srcset')).toBe('/mascot/ghost-idle.webp');
+  expect(container.querySelector('source')?.getAttribute('srcset')).toBe('/mascot/ghost-idle.png');
   expect(container.querySelector('img')?.getAttribute('src')).toBe('/mascot/ghost-idle-poster.png');
+});
+
+test('preloads static posters first and requests only the chosen animated reaction', () => {
+  vi.useFakeTimers();
+  const setSource = vi.fn<(source: string) => void>();
+  const matchMedia = vi.fn(() => ({ matches: true }));
+  vi.stubGlobal('Image', class {
+    set src(source: string) { setSource(source); }
+  });
+  vi.stubGlobal('matchMedia', matchMedia);
+
+  const cancel = preloadGhostPosters();
+  vi.advanceTimersByTime(40);
+  expect(setSource.mock.calls.map(([source]) => source).sort()).toEqual([
+    '/mascot/ghost-calm-poster.png', '/mascot/ghost-enthusiasm-poster.png',
+    '/mascot/ghost-fear-poster.png', '/mascot/ghost-happy-poster.png',
+    '/mascot/ghost-idle-poster.png', '/mascot/ghost-sad-poster.png', '/mascot/ghost.png',
+  ]);
+  setSource.mockClear();
+
+  preloadGhostReaction('энтузиазм');
+  preloadGhostReaction('гнев');
+  expect(matchMedia).toHaveBeenCalledWith(GHOST_MOTION_QUERY);
+  expect(setSource.mock.calls).toEqual([['/mascot/ghost-enthusiasm.png']]);
+
+  matchMedia.mockReturnValue({ matches: false });
+  preloadGhostReaction('счастье');
+  expect(setSource).toHaveBeenCalledTimes(1);
+  cancel();
 });
