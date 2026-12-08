@@ -6,12 +6,13 @@ import DiaryFollowup from './DiaryFollowup';
 import type { Answer, Dialog } from './useGhostDialog';
 import styles from './GhostDialog.module.css';
 
-export default function GhostDialog({ dialog, send, showPicker, back, retry, close }: {
+export default function GhostDialog({ dialog, send, showPicker, back, retry, continueAfterCare, close }: {
   dialog: Dialog;
   send: (answer: Answer, point: { x: number; y: number }) => void;
   showPicker: () => void;
   back: () => void;
   retry: () => void;
+  continueAfterCare: () => void;
   close: () => void;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
@@ -38,12 +39,14 @@ export default function GhostDialog({ dialog, send, showPicker, back, retry, clo
   const allEmotions = dialog.step === 'pick' || !guess;
   const options = allEmotions ? EMOTIONS.map(({ id }) => id) : prompt?.entry.top3.map(({ emotion }) => emotion) ?? [];
   const title = dialog.step === 'think' ? 'Читаю запись…'
+    : dialog.step === 'care' ? 'Мне важно, как ты.'
     : dialog.step === 'later' ? 'Хорошо, вернёмся позже.'
     : dialog.step === 'react' ? dialog.empathy
     : dialog.step === 'ask' ? 'Похоже на'
     : dialog.step === 'pick' ? 'Какая эмоция ближе?'
     : 'Не уверен, что понял. Что ближе?';
-  const quote = 'text' in dialog ? <p className={`${styles.quote} ym-hide-content`}>«{dialog.text}»</p> : null;
+  const quote = 'text' in dialog && dialog.step !== 'care'
+    ? <p className={`${styles.quote} ym-hide-content`}>«{dialog.text}»</p> : null;
 
   return (
     <Bubble className={styles.bubble} data-dialog-step={dialog.step}>
@@ -54,6 +57,17 @@ export default function GhostDialog({ dialog, send, showPicker, back, retry, clo
         {dialog.step === 'ask' && guess && <EmotionChip emotion={guess} />}
       </h2>
       {dialog.step === 'think' && quote}
+      {dialog.step === 'care' && (
+        <>
+          <p>Если сейчас очень тяжело, не оставайся с этим один на один. Позвони или напиши тому, кому доверяешь, — или сюда:</p>
+          <ul className={styles.help}>
+            {dialog.entry.help.map(({ label, number, href }) => (
+              <li key={href}><span>{label}</span> <a href={href}>{number}</a></li>
+            ))}
+          </ul>
+          <Button className={styles.close} variant="small" onClick={continueAfterCare}>Продолжить запись</Button>
+        </>
+      )}
       {dialog.step === 'ask' && <p className={styles.confirmation}>Я правильно понял?</p>}
       {prompt && (
         <>

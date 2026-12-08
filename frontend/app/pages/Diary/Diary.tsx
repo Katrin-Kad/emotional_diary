@@ -78,7 +78,7 @@ export default function Diary() {
         </div>
         {dialog ? (
           <GhostDialog dialog={dialog} send={flow.send} showPicker={flow.showPicker} back={flow.back}
-            retry={flow.retry} close={closeDialog} />
+            retry={flow.retry} continueAfterCare={flow.continueAfterCare} close={closeDialog} />
         ) : <div>
           <h1 id="diary-greeting">{greeting(now, timezone)}</h1>
           <p>Как прошёл день? Запиши пару слов — Аффекта определит эмоцию.</p>

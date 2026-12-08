@@ -63,6 +63,15 @@ const options = {
             score: { type: 'number' },
           },
         },
+        HelpContact: {
+          type: 'object',
+          required: ['label', 'number', 'href'],
+          properties: {
+            label: { type: 'string' },
+            number: { type: 'string' },
+            href: { type: 'string', description: 'Telephone URI' },
+          },
+        },
         PendingEntry: {
           type: 'object',
           required: ['id', 'guess', 'confidence', 'top3', 'alarm', 'needsChoice'],
@@ -74,6 +83,7 @@ const options = {
               type: 'array', maxItems: 3, items: { $ref: '#/components/schemas/EmotionResult' },
             },
             alarm: { type: 'boolean', example: false },
+            help: { type: 'array', items: { $ref: '#/components/schemas/HelpContact' }, description: 'Present when alarm is true' },
             needsChoice: { type: 'boolean', description: 'True when NLP confidence is below the server threshold or unavailable' },
           },
         },
@@ -179,6 +189,7 @@ const options = {
               type: 'object', required: ['confirm'],
               properties: {
                 confirm: { type: 'string', enum: ['yes', 'own', 'later'] },
+                careShown: { type: 'boolean', description: 'True if the care step was shown before this answer' },
                 emotion: {
                   type: 'string', nullable: true, example: 'грусть',
                   description: 'Required for own. When supplied with yes, it must match the NLP guess. Later keeps the current emotion or guess.',
