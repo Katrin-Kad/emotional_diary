@@ -11,6 +11,7 @@ const neo4j = require('neo4j-driver');
 const { Client } = require('pg');
 const request = require('supertest');
 const { runMigrations } = require('../src/db/migrate');
+const { recordResponse, settleReturns } = require('../src/services/responseLog');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 
@@ -21,6 +22,9 @@ test('Swagger publishes the two-step diary API', async () => {
   assert.ok(paths['/entries/{id}/confirm'].patch.responses[404]);
   assert.deepEqual(components.schemas.PendingEntry.required, ['id', 'guess', 'confidence', 'top3', 'alarm', 'needsChoice']);
   assert.deepEqual(components.schemas.EntryReaction.required, ['empathy', 'placeholder', 'advice']);
+  const mood = paths['/entries/{id}/mood'].post;
+  assert.deepEqual(mood.requestBody.content['application/json'].schema.properties.value.enum, [-1, 0, 1, null]);
+  assert.ok(mood.responses[404]);
   assert.ok(paths['/advice/{id}/open'].post.responses[200]);
   assert.ok(paths['/advice/{id}/rate'].post.responses[404]);
 });
@@ -56,7 +60,7 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
      RETURNING id`,
     [owner.id]
   );
-  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown']);
+  assert.deepEqual(await runMigrations(client), ['003_entry_confirmation', '004_advice_shown', '005_response_log']);
 
   const scores = {
     грусть: 0.35, страх: 0.3, гнев: 0.15, нейтральный: 0.1, счастье: 0.05, энтузиазм: 0.04, отвращение: 0.01,
@@ -261,6 +265,10 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     await authenticated('post', `${adviceUrl}/open`).send({ entryId: first.id }).expect(200, { ...first.advice, opened: true });
     const rated = { ...first.advice, opened: true, rating: 'down' };
     await authenticated('post', `${adviceUrl}/rate`).send({ entryId: first.id, rating: 'down' }).expect(200, rated);
+    const { rows: responseLog } = await client.query(
+      'SELECT advice_id, advice_opened, advice_rating FROM response_log WHERE entry_id = $1', [first.id]
+    );
+    assert.deepEqual(responseLog, [{ advice_id: first.advice.id, advice_opened: true, advice_rating: 'down' }]);
     const reload = await authenticated('get', `/entries/${first.id}`).expect(200);
     assert.deepEqual(reload.body.advice, rated);
     const listed = (await authenticated('get', '/entries').expect(200)).body;
@@ -279,5 +287,83 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal((await addAdvice(owner.id, 'отдых')).advice.id, 'emotion-only');
     const parallel = await Promise.all([addAdvice(other.id), addAdvice(other.id)]);
     assert.deepEqual(parallel.map(({ advice }) => advice.id).sort(), ['test-0', 'test-1']);
+  });
+
+  await t.test('response log schema contains only the approved metadata fields', async () => {
+    const { rows } = await client.query(
+      "SELECT column_name FROM information_schema.columns WHERE table_schema = $1 AND table_name = 'response_log'",
+      [schema]
+    );
+    assert.deepEqual(rows.map(({ column_name }) => column_name).sort(), [
+      'entry_id', 'participant_id', 'created_at', 'study_day', 'emotion_nlp', 'confidence', 'emotion_final',
+      'confirm', 'tag', 'available', 'arm_visual', 'p_visual', 'arm_advice', 'p_advice', 'advice_id',
+      'advice_opened', 'advice_rating', 'mood_after', 'returned_24h', 'care_shown', 'pattern_shown', 'settings_mode',
+    ].sort());
+  });
+
+  await t.test('the owner can replace or skip mood without creating another response log row', async () => {
+    const { body: { id } } = await create({ tag: 'работа' }).expect(201);
+    const mood = (body, userId) => authenticated('post', `/entries/${id}/mood`, userId).send(body);
+    const readLog = async () => (await client.query(
+      `SELECT emotion_nlp, emotion_final, confirm, tag, participant_id, arm_visual, mood_after
+       FROM response_log WHERE entry_id = $1`, [id]
+    )).rows;
+    assert.deepEqual(await readLog(), []);
+    await mood({ value: 0 }).expect(404);
+    await confirm(id, { confirm: 'own', emotion: 'грусть' }).expect(200);
+    await mood({ value: -1 }).expect(200, { value: -1 });
+    await mood({ value: 1 }, other.id).expect(404);
+    await mood({ value: 2 }).expect(400);
+    await mood({ value: '0' }).expect(400);
+    await mood({}).expect(400);
+    await confirm(id, { confirm: 'own', emotion: 'страх' }).expect(200);
+    assert.deepEqual(await readLog(), [{
+      emotion_nlp: null, emotion_final: 'грусть', confirm: 'own', tag: 'работа',
+      participant_id: null, arm_visual: null, mood_after: -1,
+    }]);
+    await mood({ value: 1 }).expect(200, { value: 1 });
+    assert.equal((await readLog())[0].mood_after, 1);
+    await mood({ value: 0 }).expect(200, { value: 0 });
+    assert.equal((await readLog())[0].mood_after, 0);
+    await mood({ value: null }).expect(200, { value: null });
+    assert.equal((await readLog())[0].mood_after, null);
+
+    const { body: later } = await create({}).expect(201);
+    await confirm(later.id, { confirm: 'later' }).expect(200);
+    const loggedLater = await client.query('SELECT confirm FROM response_log WHERE entry_id = $1', [later.id]);
+    assert.deepEqual(loggedLater.rows, [{ confirm: 'later' }]);
+    await authenticated('post', `/entries/${later.id}/mood`).send({ value: 1 }).expect(404);
+  });
+
+  await t.test('return uses the original confirmation, same owner and the full 24-hour window', async () => {
+    async function addEntry(userId, createdAt, confirmedAt = null) {
+      const { rows: [{ id }] } = await client.query(
+        `INSERT INTO entries (user_id, text, created_at, confirmed_at, status)
+         VALUES ($1, 'synthetic return event', $2, $3::timestamptz, CASE WHEN $3::timestamptz IS NULL THEN 'pending' ELSE 'done' END)
+         RETURNING id`, [userId, createdAt, confirmedAt]
+      );
+      if (confirmedAt) await recordResponse(client, { entryId: id, emotion: 'грусть', confirm: 'yes' });
+      return id;
+    }
+
+    const exact = await addEntry(owner.id, '2020-06-30T12:00Z', '2020-07-01T12:00Z');
+    await addEntry(owner.id, '2020-07-02T12:00Z');
+    const missed = await addEntry(owner.id, '2020-07-05T11:00Z', '2020-07-05T12:00Z');
+    await addEntry(owner.id, '2020-07-05T12:00Z');
+    await addEntry(other.id, '2020-07-05T13:00Z');
+    await addEntry(owner.id, '2020-07-06T12:00:01Z');
+    const waiting = await addEntry(owner.id, '2020-07-13T12:00Z', '2020-07-13T13:00Z');
+    const asOf = new Date('2020-07-14T12:00Z');
+    assert.equal(await settleReturns(client, asOf), 2);
+    assert.equal(await settleReturns(client, asOf), 0);
+    const { rows } = await client.query(
+      'SELECT entry_id, returned_24h FROM response_log WHERE entry_id = ANY ($1) ORDER BY entry_id',
+      [[exact, missed, waiting]]
+    );
+    assert.deepEqual(rows, [
+      { entry_id: exact, returned_24h: true },
+      { entry_id: missed, returned_24h: false },
+      { entry_id: waiting, returned_24h: null },
+    ]);
   });
 });

@@ -7,9 +7,11 @@ if (!process.env.JWT_SECRET?.trim()) {
 
 const app = require('./app');
 const initNeo4j = require('./db/initNeo4j');
+const startReturnJob = require('./jobs/settleReturns');
 
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
+  startReturnJob();
   await initNeo4j();
 });
