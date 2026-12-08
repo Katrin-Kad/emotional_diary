@@ -45,7 +45,8 @@ export default function DiaryFollowup({ advice, entryId, onClose }: {
       {advice && <AdviceCard advice={advice} entryId={entryId}
         onOpened={() => setOpened(true)} onRated={() => setVisible(true)} />}
       {visible && (
-        <section className={styles.mood} aria-label="Как ты сейчас?">
+        <section className={submitted === undefined ? styles.mood : `${styles.mood} ${styles.moodResult}`}
+          aria-label="Как ты сейчас?">
           {submitted === undefined ? (
             <>
               <h3>Как ты сейчас?</h3>
@@ -53,7 +54,8 @@ export default function DiaryFollowup({ advice, entryId, onClose }: {
                 {MOODS.map(({ value, label }) => (
                   <Chip key={value} onClick={() => submit(value)} disabled={save.isLoading}>{label}</Chip>
                 ))}
-                <button className={styles.retry} type="button" disabled={save.isLoading} onClick={() => submit(null)}>Пропустить</button>
+                <button className={`${styles.retry} ${styles.moodSkip}`} type="button"
+                  disabled={save.isLoading} onClick={() => submit(null)}>Пропустить</button>
               </div>
               {retryValue !== undefined && <>
                 <p className={styles.error} role="alert">Не получилось сохранить, попробуй ещё раз</p>
@@ -63,7 +65,7 @@ export default function DiaryFollowup({ advice, entryId, onClose }: {
           ) : (
             <>
               <p role="status">{submitted === null ? 'Хорошо. Запись сохранена.' : 'Спасибо, это помогает понять, что правда помогает.'}</p>
-              <Button className={styles.close} variant="secondary" onClick={onClose}>Закрыть</Button>
+              <Button variant="small" onClick={onClose}>Закрыть</Button>
             </>
           )}
         </section>
