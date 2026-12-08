@@ -2,7 +2,9 @@ const db = require('../db');
 const emotions = require('../db/emotions');
 const { ENTRY_DAY } = require('../db/localDay');
 const { CONFIDENCE_THRESHOLD } = require('../config/diary');
+const help = require('../config/help.ru.json');
 const nlpService = require('../services/nlpService');
+const { hasDirectRisk } = require('../services/entryAlarm');
 const { assignAdvice, ENTRY_ADVICE } = require('../services/adviceService');
 const { recordResponse } = require('../services/responseLog');
 
@@ -45,12 +47,14 @@ exports.createEntry = async (req, res) => {
     );
     if (!entry) return res.status(400).json({ error: 'Unknown tag' });
 
+    const alarm = hasDirectRisk(text);
     res.status(201).json({
       id: entry.id,
       guess,
       confidence,
       top3,
-      alarm: false,
+      alarm,
+      ...(alarm ? { help } : {}),
       needsChoice: confidence === null || confidence < CONFIDENCE_THRESHOLD,
     });
   } catch {
@@ -63,10 +67,10 @@ exports.confirmEntry = async (req, res) => {
   const entryId = parseEntryId(req.params.id);
   if (!entryId) return res.status(400).json({ error: 'Invalid entry id' });
 
-  const { emotion, confirm } = req.body ?? {};
+  const { emotion, confirm, careShown = false } = req.body ?? {};
   try {
     const definitions = await emotions;
-    if (!CONFIRMATIONS.includes(confirm)
+    if (!CONFIRMATIONS.includes(confirm) || typeof careShown !== 'boolean'
       || (confirm === 'own' && emotion == null)
       || (emotion != null && !definitions.some(({ name }) => name === emotion))) {
       return res.status(400).json({ error: 'Invalid emotion or confirmation' });
@@ -78,11 +82,11 @@ exports.confirmEntry = async (req, res) => {
     try {
       await dbClient.query('BEGIN');
       const { rows: [entry] } = await dbClient.query(
-        `SELECT status, confirm, emotion_nlp, emotion_final,
+        `SELECT status, confirm, emotion_nlp, emotion_final, CASE WHEN $3::boolean THEN e.text END AS care_text,
                 (SELECT t.name FROM entry_tags et JOIN tags t ON t.id = et.tag_id
                  WHERE et.entry_id = e.id ORDER BY t.id LIMIT 1) AS tag
          FROM entries e WHERE e.id = $1 AND e.user_id = $2 FOR UPDATE`,
-        [entryId, req.user.id]
+        [entryId, req.user.id, careShown]
       );
       if (!entry) {
         await dbClient.query('ROLLBACK');
@@ -116,7 +120,10 @@ exports.confirmEntry = async (req, res) => {
       if (confirm !== 'later') {
         advice = await assignAdvice(dbClient, { userId: req.user.id, entryId, emotion: finalEmotion, tag: entry.tag });
       }
-      await recordResponse(dbClient, { entryId, emotion: finalEmotion, confirm, tag: entry.tag, advice });
+      await recordResponse(dbClient, {
+        entryId, emotion: finalEmotion, confirm, tag: entry.tag, advice,
+        careShown: careShown && hasDirectRisk(entry.care_text),
+      });
       await dbClient.query('COMMIT');
     } catch (error) {
       await dbClient.query('ROLLBACK');

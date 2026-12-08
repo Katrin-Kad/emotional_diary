@@ -12,6 +12,7 @@ const { Client } = require('pg');
 const request = require('supertest');
 const { runMigrations } = require('../src/db/migrate');
 const { recordResponse, settleReturns } = require('../src/services/responseLog');
+const help = require('../src/config/help.ru.json');
 
 const connectionString = process.env.TEST_DATABASE_URL;
 
@@ -287,6 +288,32 @@ test('diary entries are completed in two steps', { skip: !connectionString && 'S
     assert.equal((await addAdvice(owner.id, 'отдых')).advice.id, 'emotion-only');
     const parallel = await Promise.all([addAdvice(other.id), addAdvice(other.id)]);
     assert.deepEqual(parallel.map(({ advice }) => advice.id).sort(), ['test-0', 'test-1']);
+  });
+
+  await t.test('care is independent of NLP and only matching entries can record the care step', async () => {
+    const { body: ordinary } = await create({ text: 'Лучше  без мЕня' }).expect(201);
+    assert.equal(ordinary.alarm, false);
+    assert.equal(ordinary.help, undefined);
+    await confirm(ordinary.id, { confirm: 'later', careShown: 'true' }).expect(400);
+    await confirm(ordinary.id, { confirm: 'later', careShown: true }).expect(200);
+
+    const { body: direct } = await create({ text: 'Я думаю о суициде.' }).expect(201);
+    assert.equal(direct.alarm, true);
+    assert.equal(direct.guess, null);
+    assert.deepEqual(direct.help, help);
+    assert.equal(direct.text, undefined);
+    await confirm(direct.id, { confirm: 'later', careShown: true }, other.id).expect(404);
+    await confirm(direct.id, { confirm: 'later', careShown: true }).expect(200);
+    await confirm(direct.id, { confirm: 'own', emotion: 'грусть' }).expect(200);
+
+    const { rows } = await client.query(
+      'SELECT entry_id, care_shown FROM response_log WHERE entry_id = ANY ($1) ORDER BY entry_id',
+      [[ordinary.id, direct.id]]
+    );
+    assert.deepEqual(rows, [
+      { entry_id: ordinary.id, care_shown: false },
+      { entry_id: direct.id, care_shown: true },
+    ]);
   });
 
   await t.test('response log schema contains only the approved metadata fields', async () => {

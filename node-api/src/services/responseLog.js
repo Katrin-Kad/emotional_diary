@@ -1,13 +1,13 @@
-async function recordResponse(client, { entryId, emotion, confirm, tag, advice }) {
+async function recordResponse(client, { entryId, emotion, confirm, tag, advice, careShown = false }) {
   await client.query(
     `INSERT INTO response_log (
        entry_id, created_at, emotion_nlp, confidence, emotion_final, confirm, tag,
-       advice_id, advice_opened, advice_rating, settings_mode
+       advice_id, advice_opened, advice_rating, settings_mode, care_shown
      )
-     SELECT id, COALESCE(created_at, CURRENT_TIMESTAMP), emotion_nlp, confidence, $2, $3, $4, $5, $6, $7, 'full'
+     SELECT id, COALESCE(created_at, CURRENT_TIMESTAMP), emotion_nlp, confidence, $2, $3, $4, $5, $6, $7, 'full', $8
      FROM entries WHERE id = $1
      ON CONFLICT (entry_id) DO NOTHING`,
-    [entryId, emotion, confirm, tag, advice?.id ?? null, advice?.opened ?? null, advice?.rating ?? null]
+    [entryId, emotion, confirm, tag, advice?.id ?? null, advice?.opened ?? null, advice?.rating ?? null, careShown]
   );
 }
 
