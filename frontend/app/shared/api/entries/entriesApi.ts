@@ -35,18 +35,19 @@ export interface CreateEntryRequest {
   tag: string | null;
 }
 
-export interface CreateEntryResult {
+type HelpContact = { label: string; number: string; href: string };
+
+export type CreateEntryResult = {
   id: number;
   guess: Emotion | null;
   confidence: number | null;
   top3: { emotion: Emotion; score: number }[];
-  alarm: boolean;
   needsChoice: boolean;
-}
+} & ({ alarm: false } | { alarm: true; help: HelpContact[] });
 
 export type EntryConfirmation = 'yes' | 'own' | 'later';
 
-type ConfirmEntryRequest = { id: number; confirm: EntryConfirmation; emotion?: Emotion };
+type ConfirmEntryRequest = { id: number; confirm: EntryConfirmation; emotion?: Emotion; careShown?: boolean };
 type ConfirmEntryResult = { empathy: string | null; placeholder: string | null; advice: Advice | null };
 type AdviceAction = { id: string; entryId: number };
 

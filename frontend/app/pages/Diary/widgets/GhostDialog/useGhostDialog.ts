@@ -8,18 +8,25 @@ import { ym } from '../../../../shared/helpers/ym';
 type ReactionMode = 'full' | 'calm' | 'off';
 type Point = { x: number; y: number };
 export type Answer = { confirm: 'yes' | 'own'; emotion: Emotion } | { confirm: 'later' };
-export type EntryPrompt = {
-  step: 'ask' | 'low' | 'pick';
-  previous?: 'ask' | 'low';
+type PendingPrompt = {
   text: string;
   entry: CreateEntryResult;
+};
+export type EntryPrompt = PendingPrompt & {
+  step: 'ask' | 'low' | 'pick';
+  previous?: 'ask' | 'low';
   attempt?: { answer: Answer; point: Point; failed: boolean };
 };
 export type Dialog =
   | { step: 'think'; text: string }
+  | (PendingPrompt & { step: 'care'; entry: Extract<CreateEntryResult, { alarm: true }> })
   | EntryPrompt
   | { step: 'later'; guess: Emotion | null }
   | { step: 'react'; entryId: number; advice: Advice | null; emotion: Emotion; empathy: string; placeholder: string; effect: { point: Point; startedAt: number } | null };
+
+function makePrompt(entry: CreateEntryResult, text: string): EntryPrompt {
+  return { step: !entry.guess || entry.needsChoice ? 'low' : 'ask', text, entry };
+}
 
 export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'full') {
   const [dialog, setDialog] = useState<Dialog | null>(null);
@@ -40,7 +47,7 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
     setDialog({ step: 'think', text: draft.text });
     try {
       const entry = await createEntry(draft).unwrap();
-      setDialog({ step: !entry.guess || entry.needsChoice ? 'low' : 'ask', text: draft.text, entry });
+      setDialog(entry.alarm ? { step: 'care', text: draft.text, entry } : makePrompt(entry, draft.text));
     } catch (failure) {
       setDialog(null);
       setError(getApiErrorMessage(failure));
@@ -49,14 +56,20 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
     }
   }
 
+  function continueAfterCare() {
+    if (dialog?.step === 'care') setDialog(makePrompt(dialog.entry, dialog.text));
+  }
+
   async function send(answer: Answer, point: Point) {
     if (!prompt || requestInFlight.current) return;
     requestInFlight.current = true;
     const attempt = { answer, point, failed: false };
+    const careShown = prompt.entry.alarm;
+    const animate = mode === 'full' && !careShown;
     setDialog({ ...prompt, attempt });
-    if (mode === 'full' && answer.confirm !== 'later') preloadGhostReaction(answer.emotion);
+    if (animate && answer.confirm !== 'later') preloadGhostReaction(answer.emotion);
     try {
-      const response = await confirmEntry({ id: prompt.entry.id, ...answer }).unwrap();
+      const response = await confirmEntry({ id: prompt.entry.id, ...answer, ...(careShown ? { careShown } : {}) }).unwrap();
       const emotion = answer.confirm === 'later' ? prompt.entry.guess : answer.emotion;
       ym('reachGoal', 'entry_submitted', { emotion: emotion ?? undefined, tags: tag.current ? [tag.current] : [] });
       if (answer.confirm === 'later') {
@@ -70,7 +83,7 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
           emotion: answer.emotion,
           empathy: mode === 'off' ? 'Записал.' : response.empathy ?? empathy,
           placeholder: response.placeholder ?? placeholder,
-          effect: mode === 'full' ? { point, startedAt: Date.now() } : null,
+          effect: animate ? { point, startedAt: Date.now() } : null,
         });
       }
       onCompleted();
@@ -97,5 +110,5 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
     if (prompt?.attempt?.failed) void send(prompt.attempt.answer, prompt.attempt.point);
   }
 
-  return { dialog, error, waiting, submit, send, showPicker, back, retry, close: () => setDialog(null) };
+  return { dialog, error, waiting, submit, send, continueAfterCare, showPicker, back, retry, close: () => setDialog(null) };
 }
