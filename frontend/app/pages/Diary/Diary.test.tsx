@@ -1,15 +1,18 @@
 import { configureStore } from '@reduxjs/toolkit';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Provider } from 'react-redux';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router';
 import { afterEach, expect, test, vi } from 'vitest';
 import { baseApi } from '../../shared/api/baseApi';
 import type { Advice, AdviceRating, CreateEntryResult, Entry, MoodValue } from '../../shared/api/entries/entriesApi';
+import { statsApi } from '../../shared/api/stats/statsApi';
 import { getEmotion } from '../../shared/helpers/emotions';
 import { localDate } from '../../shared/helpers/date';
 import auth, { setSession } from '../../shared/store/auth/authSlice';
 import Diary from './Diary';
+import DiaryEntryRoute from './DiaryEntryRoute';
+import DiaryHistory from './DiaryHistory';
 import { shiftDay } from './diaryDates';
 
 const timezone = 'Europe/Moscow';
@@ -19,6 +22,7 @@ const originalRequest = Request;
 function installApi(initialEntries: Entry[] = [], {
   failFirstConfirmation = false,
   failFirstMood = false,
+  failFirstDeletion = false,
   guess = 'грусть',
   needsChoice = false,
   beforeCreated,
@@ -28,6 +32,7 @@ function installApi(initialEntries: Entry[] = [], {
 }: {
   failFirstConfirmation?: boolean;
   failFirstMood?: boolean;
+  failFirstDeletion?: boolean;
   guess?: CreateEntryResult['guess'];
   needsChoice?: boolean;
   beforeCreated?: Promise<void>;
@@ -60,11 +65,12 @@ function installApi(initialEntries: Entry[] = [], {
     if (request.method === 'GET' && url.pathname === '/entries') {
       const date = url.searchParams.get('date');
       const limit = Number(url.searchParams.get('limit'));
+      const page = Number(url.searchParams.get('page'));
       const withEmotion = url.searchParams.get('withEmotion') === 'true';
       const filtered = entries.filter((entry) =>
         (!date || localDate(timezone, new Date(entry.createdAt)) === date) && (!withEmotion || entry.emotion),
       );
-      return Response.json({ timezone, data: filtered.slice(0, limit), pagination: { page: 1, limit, total: filtered.length } });
+      return Response.json({ timezone, data: filtered.slice((page - 1) * limit, page * limit), pagination: { page, limit, total: filtered.length } });
     }
     if (request.method === 'GET' && url.pathname === '/entries/good') {
       return Response.json({ count: saved.length, quote: saved[0]?.text ?? null });
@@ -81,6 +87,34 @@ function installApi(initialEntries: Entry[] = [], {
         saved.unshift(entry);
       }
       return Response.json({ savedGood: true });
+    }
+    if (url.pathname === '/stats/emotions') {
+      const date = url.searchParams.get('date');
+      const matching = entries.filter((entry) => !date || localDate(timezone, new Date(entry.createdAt)) === date);
+      return Response.json(Object.fromEntries(['грусть', 'счастье', 'страх'].map((emotion) => [
+        emotion, matching.filter((entry) => entry.emotion === emotion).length,
+      ])));
+    }
+    if (url.pathname === '/strategies') {
+      return Response.json({ sphere: 'ресурс', empathy: '', strategies: [
+        { name: 'Тестовая стратегия', type: 'телесная', duration: 5, icon: 'ti-wind', recommended: true },
+      ] });
+    }
+    if (/^\/entries\/\d+$/.test(url.pathname)) {
+      const index = entries.findIndex(({ id }) => url.pathname === `/entries/${id}`);
+      if (index < 0) return Response.json({ error: 'Entry not found' }, { status: 404 });
+      if (request.method === 'GET') return Response.json({ ...entries[index], status: 'done' });
+      if (request.method === 'DELETE') {
+        writes.push({ method: request.method, path: url.pathname, body: {} });
+        if (failFirstDeletion) {
+          failFirstDeletion = false;
+          return Response.json({ error: 'Ошибка соединения' }, { status: 503 });
+        }
+        const [deleted] = entries.splice(index, 1);
+        const savedIndex = saved.indexOf(deleted);
+        if (savedIndex >= 0) saved.splice(savedIndex, 1);
+        return Response.json({ message: 'Deleted' });
+      }
     }
     const body = await request.json() as {
       text?: string; tag?: string; emotion?: Entry['emotion']; confirm?: Entry['confirm'];
@@ -138,17 +172,34 @@ function makeEntry(id: number, text: string, emotion: Entry['emotion'], confirm:
   return { id, text, emotion, confirm, score: 0.9, recommendation: null, advice: null, savedGood: false, tags, createdAt: time.toISOString() };
 }
 
-function openDiary() {
+function BrowserBack() {
+  const navigate = useNavigate();
+  return <button type="button" onClick={() => navigate(-1)}>Назад браузера</button>;
+}
+
+function openDiary(path = '/diary') {
   const store = configureStore({
     reducer: { auth, [baseApi.reducerPath]: baseApi.reducer },
     middleware: (getDefaultMiddleware) => getDefaultMiddleware().concat(baseApi.middleware),
   });
   store.dispatch(setSession({ timezone }));
-  const view = render(<Provider store={store}><MemoryRouter><Diary /></MemoryRouter></Provider>);
-  return () => {
+  const view = render(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[path]}>
+        <BrowserBack />
+        <Routes>
+          <Route path="/diary" element={<Diary />}>
+            <Route path="history" element={<DiaryHistory />} />
+            <Route path="entries/:entryId" element={<DiaryEntryRoute />} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </Provider>
+  );
+  return Object.assign(() => {
     view.unmount();
     store.dispatch(baseApi.util.resetApiState());
-  };
+  }, { store });
 }
 
 afterEach(() => {
@@ -385,7 +436,7 @@ test('shows dates in history and the year only across the local year boundary', 
   const day = within(await screen.findByRole('region', { name: 'Сегодня' }));
   expect(await day.findByText('01:00')).toBeTruthy();
   expect(day.queryByText('2 января, 01:00')).toBeNull();
-  await user.click(day.getByRole('button', { name: 'Все записи' }));
+  await user.click(day.getByRole('link', { name: 'Все записи' }));
   const history = within(await screen.findByRole('region', { name: 'Все записи' }));
   expect(await history.findByText('2 января, 01:00')).toBeTruthy();
   expect(history.getByText('1 января, 00:05')).toBeTruthy();
@@ -422,7 +473,7 @@ test('keeps the form locked and delays the effect until the server confirms the 
   const tint = document.querySelector('[data-diary-tint]');
   expect(tint).toBeTruthy();
   const start = tint?.getAttribute('style');
-  await user.click(screen.getByRole('button', { name: 'Все записи' }));
+  await user.type(screen.getByRole('textbox', { name: 'Текст записи' }), 'Новый черновик');
   expect(document.querySelector('[data-diary-tint]')).toBe(tint);
   expect(tint?.getAttribute('style')).toBe(start);
   close();
@@ -483,11 +534,110 @@ test('selects a day and refines an entry that was saved without a guess', async 
   expect(currentDay).toBeTruthy();
   await user.click(currentDay!);
   await user.click(await screen.findByRole('button', { name: 'уточнить' }));
-  await user.click(screen.getByRole('button', { name: 'Счастье' }));
+  await user.click(await screen.findByRole('button', { name: 'Счастье' }));
   await user.click(screen.getByRole('button', { name: 'Сохранить эмоцию' }));
   await waitFor(() => expect(writes).toEqual([
     { method: 'PATCH', path: '/entries/2/confirm', body: { emotion: 'счастье', confirm: 'own' } },
   ]));
   expect(await screen.findByText('Подтверждено')).toBeTruthy();
   close();
+});
+
+
+test('loads history in batches of 20 and keeps its day filter after entry details', async () => {
+  const prior = shiftDay(today, -1);
+  const twoDaysAgo = shiftDay(today, -2);
+  installApi([
+    makeEntry(30, 'Сегодняшняя запись', 'счастье', 'yes', new Date(`${today}T12:00:00Z`)),
+    ...Array.from({ length: 22 }, (_, index) =>
+      makeEntry(index + 1, `Запись за вчера № ${index + 1}`, 'страх', 'yes', new Date(`${prior}T12:00:00Z`))),
+    makeEntry(29, 'Запись за позавчера', 'грусть', 'yes', new Date(`${twoDaysAgo}T12:00:00Z`)),
+  ]);
+  const user = userEvent.setup();
+  openDiary('/diary/history');
+  const history = within(await screen.findByRole('region', { name: 'Все записи' }));
+  expect(await history.findByText('Сегодняшняя запись')).toBeTruthy();
+  expect(history.getAllByRole('link', { name: 'Подробнее' })).toHaveLength(20);
+  await user.click(history.getByRole('button', { name: 'Показать ещё' }));
+  expect(await history.findByText('Запись за позавчера')).toBeTruthy();
+  expect(history.getAllByRole('link', { name: 'Подробнее' })).toHaveLength(24);
+
+  await user.click(screen.getByRole('button', { name: 'Предыдущий день' }));
+  expect(await history.findByText('Запись за вчера № 1')).toBeTruthy();
+  expect(history.queryByText('Сегодняшняя запись')).toBeNull();
+  expect(screen.getByLabelText('Дата')).toHaveProperty('value', prior);
+  await user.click(history.getAllByRole('link', { name: 'Подробнее' })[0]);
+  expect(await screen.findByText('Тестовая стратегия')).toBeTruthy();
+  await user.click(screen.getByRole('link', { name: 'К списку записей' }));
+  expect(await screen.findByText('Запись за вчера № 1')).toBeTruthy();
+  expect(screen.getByLabelText('Дата')).toHaveProperty('value', prior);
+
+  fireEvent.change(screen.getByLabelText('Дата'), { target: { value: twoDaysAgo } });
+  expect(await screen.findByText('Запись за позавчера')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Следующий день' }));
+  expect(await screen.findByText('Запись за вчера № 1')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Все дни' }));
+  expect(await screen.findByText('Сегодняшняя запись')).toBeTruthy();
+});
+
+test('returns from a record without duplicating history in browser navigation', async () => {
+  installApi([makeEntry(2, 'Проверка возврата', 'грусть', 'yes', new Date())]);
+  const user = userEvent.setup();
+  openDiary();
+  await user.click(await screen.findByRole('link', { name: 'Все записи' }));
+  await user.click(await screen.findByRole('link', { name: 'Подробнее' }));
+  await user.click(await screen.findByRole('link', { name: 'К списку записей' }));
+  expect(await screen.findByRole('region', { name: 'Все записи' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Назад браузера' }));
+  expect(await screen.findByRole('region', { name: 'Сегодня' })).toBeTruthy();
+  expect(screen.queryByRole('region', { name: 'Все записи' })).toBeNull();
+});
+
+test('refinement refreshes the diary list, week and already cached analytics', async () => {
+  const writes = installApi([makeEntry(2, 'Запись для уточнения', 'грусть', 'later', new Date())]);
+  const user = userEvent.setup();
+  const close = openDiary();
+  const query = statsApi.endpoints.getEmotionStats;
+  const args = { date: today };
+  const existing = close.store.dispatch(query.initiate(args));
+  expect((await existing.unwrap()).грусть).toBe(1);
+  const week = within(screen.getByRole('list', { name: 'Неделя' }));
+  expect(await week.findByRole('button', { name: /Печаль/ })).toBeTruthy();
+  await user.click(await screen.findByRole('button', { name: 'уточнить' }));
+  expect(await screen.findByRole('heading', { name: 'Уточнить эмоцию' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Счастье' }));
+  await user.click(screen.getByRole('button', { name: 'Сохранить эмоцию' }));
+  const diary = within(await screen.findByRole('region', { name: 'Сегодня' }));
+  expect(await diary.findByText('Счастье')).toBeTruthy();
+  expect(await within(screen.getByRole('list', { name: 'Неделя' })).findByRole('button', { name: /Счастье/ })).toBeTruthy();
+  await waitFor(() => expect(query.select(args)(close.store.getState()).data).toMatchObject({ грусть: 0, счастье: 1 }));
+  expect(writes).toEqual([{ method: 'PATCH', path: '/entries/2/confirm', body: { confirm: 'own', emotion: 'счастье' } }]);
+  existing.unsubscribe();
+  close();
+});
+
+test('deletes only after explicit confirmation and allows cancellation and retry', async () => {
+  const writes = installApi([makeEntry(2, 'Удаляемая тестовая запись', 'грусть', 'yes', new Date())], { failFirstDeletion: true });
+  const user = userEvent.setup();
+  openDiary('/diary/history');
+  await user.click(await screen.findByRole('link', { name: 'Подробнее' }));
+  await user.click(await screen.findByRole('button', { name: 'Удалить запись' }));
+  const dialog = within(screen.getByRole('group', { name: 'Удалить запись?' }));
+  expect(document.activeElement).toBe(dialog.getByRole('button', { name: 'Отмена' }));
+  expect(writes).toHaveLength(0);
+  await user.click(dialog.getByRole('button', { name: 'Отмена' }));
+  expect(screen.getByText('Удаляемая тестовая запись')).toBeTruthy();
+  expect(writes).toHaveLength(0);
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Удалить запись' }));
+  await user.click(screen.getByRole('button', { name: 'Удалить запись' }));
+  await user.click(screen.getByRole('button', { name: 'Да' }));
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  expect(screen.getByText('Удаляемая тестовая запись')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Да' }));
+  const history = within(await screen.findByRole('region', { name: 'Все записи' }));
+  expect(await history.findByText('Записей пока нет.')).toBeTruthy();
+  expect(writes).toEqual([
+    { method: 'DELETE', path: '/entries/2', body: {} },
+    { method: 'DELETE', path: '/entries/2', body: {} },
+  ]);
 });

@@ -8,7 +8,10 @@ export default [
     layout('components/AppShell/AppShell.tsx', [
       index('routes/Home.tsx'),
       layout('routes/RequireAuth.tsx', [
-        route('diary', 'pages/Diary/Diary.tsx'),
+        route('diary', 'pages/Diary/Diary.tsx', [
+          route('history', 'pages/Diary/DiaryHistory.tsx'),
+          route('entries/:entryId', 'pages/Diary/DiaryEntryRoute.tsx'),
+        ]),
         route('analytics', 'pages/Stats/Stats.tsx'),
         route('profile', 'pages/Profile/Profile.tsx'),
       ]),

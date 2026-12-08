@@ -4,6 +4,10 @@ import { VARIANT } from './variant';
 export const YM_ID = 109271946;
 const SCRIPT_ID = 'affecta-metrica';
 
+function publicPageAddress(address: string) {
+  return address.split(/[?#]/, 1)[0].replace(/\/diary\/entries\/[^/?#]+\/?$/i, '/diary/entries');
+}
+
 declare global {
   interface Window {
     ym?: (id: number, action: string, ...args: unknown[]) => void;
@@ -20,9 +24,9 @@ export function initMetrica(): void {
     defer: true,
     ssr: true,
     webvisor: false,
-    clickmap: true,
-    referrer: document.referrer.split(/[?#]/, 1)[0],
-    url: window.location.origin + window.location.pathname,
+    clickmap: false,
+    referrer: publicPageAddress(document.referrer),
+    url: publicPageAddress(window.location.origin + window.location.pathname),
     accurateTrackBounce: true,
     trackLinks: true,
   });
@@ -54,6 +58,6 @@ export function ym(action: 'hit' | 'reachGoal', target: string, params?: GoalPar
     if (params?.tags !== undefined) goalParams.tags = params.tags;
     window.ym(YM_ID, action, target, goalParams);
   } else {
-    window.ym(YM_ID, action, target);
+    window.ym(YM_ID, action, publicPageAddress(target), { referer: publicPageAddress(document.referrer) });
   }
 }
