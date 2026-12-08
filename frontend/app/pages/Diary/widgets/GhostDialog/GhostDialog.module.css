@@ -101,3 +101,25 @@
   }
   @keyframes fade { from { opacity: 1; } to { opacity: 0; } }
 }
+
+.mood {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-field);
+  background: var(--bg);
+}
+
+.mood h3 { font-size: 15px; }
+.mood p { font-size: 14px; }
+
+.moodChoices {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.moodChoices button:disabled { opacity: .6; cursor: default; }

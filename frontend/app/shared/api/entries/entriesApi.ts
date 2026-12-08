@@ -2,6 +2,7 @@ import { baseApi } from '../baseApi';
 import type { Emotion } from '../../helpers/emotions';
 
 export type AdviceRating = 'up' | 'down';
+export type MoodValue = -1 | 0 | 1 | null;
 export type Advice = { id: string; text: string; opened: boolean; rating: AdviceRating | null };
 
 export interface Entry {
@@ -73,6 +74,9 @@ export const entriesApi = baseApi.injectEndpoints({
         { type: 'Entries', id: 'LIST' }, { type: 'Entries', id },
       ],
     }),
+    saveMood: builder.mutation<{ value: MoodValue }, { id: number; value: MoodValue }>({
+      query: ({ id, value }) => ({ url: `/entries/${id}/mood`, method: 'POST', body: { value } }),
+    }),
     deleteEntry: builder.mutation<{ message: string }, number>({
       query: (id) => ({ url: `/entries/${id}`, method: 'DELETE' }),
       invalidatesTags: [{ type: 'Entries', id: 'LIST' }],
@@ -89,6 +93,6 @@ export const entriesApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useDeleteEntryMutation,
+  useGetEntriesQuery, useCreateEntryMutation, useConfirmEntryMutation, useSaveMoodMutation, useDeleteEntryMutation,
   useOpenAdviceMutation, useRateAdviceMutation,
 } = entriesApi;
