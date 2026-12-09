@@ -208,6 +208,27 @@ async function checkEntryConfirmation(t, fixture) {
     },
   );
 
+  await t.test('a model label without confidence can be confirmed', async () => {
+    // GigaChat даёт одну догадку без оценки уверенности. Владелец может её подтвердить.
+    setScore(null);
+    const { body } = await create().expect(201);
+
+    assert.deepEqual(body, {
+      id: body.id,
+      guess: 'грусть',
+      confidence: null,
+      top3: [],
+      alarm: false,
+      needsChoice: false,
+    });
+
+    await confirm(body.id, { confirm: 'yes' }).expect(200);
+    const { body: detail } = await authenticated('get', `/entries/${body.id}`).expect(200);
+    assert.equal(detail.emotion, 'грусть');
+    assert.equal(detail.score, null);
+    await authenticated('delete', `/entries/${body.id}`).expect(200);
+  });
+
   await t.test('saving works with NLP switched off and no emotion is fabricated', async () => {
     // При недоступной модели можно сохранить запись без догадки и уточнить эмоцию позже.
     await stopNlp();

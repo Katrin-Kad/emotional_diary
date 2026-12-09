@@ -55,7 +55,7 @@ exports.createEntry = async (req, res) => {
       top3,
       alarm,
       ...(alarm ? { help } : {}),
-      needsChoice: confidence === null || confidence < CONFIDENCE_THRESHOLD,
+      needsChoice: !guess || (confidence !== null && confidence < CONFIDENCE_THRESHOLD),
     });
   } catch {
     console.error('Failed to create diary entry');

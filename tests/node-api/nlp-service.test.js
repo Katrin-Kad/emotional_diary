@@ -32,11 +32,17 @@ test('emotion analysis passes through the model response and bounds outages', as
     model: 'test-model',
   };
   let stall = false;
+  let redirect = false;
   let requestsReceived = 0;
 
   const upstream = createServer((req, res) => {
     requestsReceived += 1;
     req.resume();
+    if (redirect && req.url === '/analyze') {
+      res.writeHead(307, { Location: '/unexpected-destination' });
+      res.end();
+      return;
+    }
     if (stall) return;
     res.setHeader('Content-Type', 'application/json');
     res.end(JSON.stringify(payload));
@@ -69,6 +75,15 @@ test('emotion analysis passes through the model response and bounds outages', as
     assert.equal(requestsReceived, 1);
   });
 
+  await t.test('rejects a redirect without forwarding the diary text', async () => {
+    // При перенаправлении запись не отправляется по новому адресу.
+    redirect = true;
+    await analyze().expect(503, { error: 'NLP service unavailable' });
+
+    assert.equal(requestsReceived, 2);
+    redirect = false;
+  });
+
   const expectUnavailable = async () => {
     const started = performance.now();
     await analyze().expect(503, { error: 'NLP service unavailable' });
@@ -81,7 +96,7 @@ test('emotion analysis passes through the model response and bounds outages', as
       // Если соединение открыто, а ответа нет, API возвращает 503 в пределах десяти секунд.
       stall = true;
       await expectUnavailable();
-      assert.equal(requestsReceived, 2);
+      assert.equal(requestsReceived, 3);
     },
   );
 

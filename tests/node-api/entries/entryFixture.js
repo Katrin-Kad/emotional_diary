@@ -73,7 +73,11 @@ async function createEntryFixture(t) {
   const upstream = createServer((req, res) => {
     req.resume();
     res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify({ emotion: 'грусть', score, scores, top3, model: 'test-model' }));
+    const response =
+      score === null
+        ? { emotion: 'грусть', score: null, scores: null, top3: [], model: 'test-gigachat' }
+        : { emotion: 'грусть', score, scores, top3, model: 'test-model' };
+    res.end(JSON.stringify(response));
   });
   upstream.listen(0, '127.0.0.1');
   await once(upstream, 'listening');

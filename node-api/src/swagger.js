@@ -85,7 +85,7 @@ const options = {
             },
             alarm: { type: 'boolean', example: false },
             help: { type: 'array', items: { $ref: '#/components/schemas/HelpContact' }, description: 'Present when alarm is true' },
-            needsChoice: { type: 'boolean', description: 'True when NLP confidence is below the server threshold or unavailable' },
+            needsChoice: { type: 'boolean', description: 'True when no guess is available or a measured confidence is below the server threshold' },
           },
         },
         EntryReaction: {

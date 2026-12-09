@@ -7,6 +7,8 @@ exports.analyzeEmotion = async (text) => {
   try {
     const response = await axios.post(`${NLP_URL}/analyze`, { text }, {
       signal: AbortSignal.timeout(NLP_DEADLINE_MS),
+      proxy: false,
+      maxRedirects: 0,
     });
     return response.data;
   } catch {
