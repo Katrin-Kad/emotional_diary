@@ -4,7 +4,7 @@
 
 ## Возможности
 
-- **NLP-анализ** текста на русском языке — модель [`Aniemore/rubert-large-emotion-russian-cedr-m7`](https://huggingface.co/Aniemore/rubert-large-emotion-russian-cedr-m7), 7 эмоций
+- **NLP-анализ** текста на русском языке — семь эмоций, которые пользователь может подтвердить или уточнить. [Запуск GigaChat и подключение NLP](nlp-service/README.md)
 - **Граф знаний** на Neo4j — эмоции, теги, стратегии и сферы жизни связаны между собой; рекомендации подбираются по контексту записи
 - **Адаптивный UI** — цветовая тема, анимация маскота и плейсхолдер меняются под определённую эмоцию
 - **Аналитика** — статистика эмоций с фильтрацией по тегам, инсайт маскота, стрик активности, тренды
@@ -18,7 +18,7 @@
 | API | Node.js, Express |
 | База данных | PostgreSQL |
 | Граф знаний | Neo4j 5 |
-| NLP | Python, FastAPI, HuggingFace Transformers |
+| NLP | Python, FastAPI, GigaChat через Ollama, Aniemore через Transformers |
 | Инфраструктура | Docker Compose, Nginx |
 
 ## Запуск
@@ -31,7 +31,7 @@ cd Affecta
 docker compose up -d --build
 ```
 
-Первый запуск занимает 5–10 минут — загружается NLP-модель (~1.5 GB).
+При первом запуске Docker Compose скачивает GigaChat 3.1 Lightning (~6,5 ГБ) в локальный том Ollama. Модель готова после прогрева. Для запуска с отдельной ВМ настрой `NLP_SERVICE_URL` по [инструкции NLP](nlp-service/README.md).
 
 | Сервис | URL |
 |---|---|

@@ -1,10 +1,15 @@
+import asyncio
 import os
 import sys
-from fastapi import FastAPI, HTTPException
-from pydantic import BaseModel
-from transformers import pipeline
+from contextlib import asynccontextmanager, suppress
 
-app = FastAPI(title="NLP Emotion Service")
+from fastapi import FastAPI, HTTPException
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+from starlette.concurrency import run_in_threadpool
+
+from gigachat import GigaChatBackend
 
 # Maps model output labels to our emotion names
 LABEL_MAP = {
@@ -36,6 +41,8 @@ class AniemoreBackend:
     model = "Aniemore/rubert-large-emotion-russian-cedr-m7"
 
     def __init__(self):
+        from transformers import pipeline
+
         self.classifier = pipeline(
             "text-classification",
             model=self.model,
@@ -56,8 +63,11 @@ class AniemoreBackend:
         return scores
 
 
-BACKENDS = {"aniemore": AniemoreBackend}
-backend_name = os.getenv("NLP_BACKEND", "aniemore")
+BACKENDS = {
+    "aniemore": AniemoreBackend,
+    "gigachat": lambda: GigaChatBackend(set(LABEL_MAP.values())),
+}
+backend_name = os.getenv("NLP_BACKEND", "gigachat")
 if backend_name not in BACKENDS:
     sys.exit("FATAL: Unsupported NLP_BACKEND. Available backends: " + ", ".join(BACKENDS))
 
@@ -65,6 +75,35 @@ try:
     backend = BACKENDS[backend_name]()
 except Exception as e:
     sys.exit(f"FATAL: Could not load model: {e}")
+
+
+async def keep_model_ready():
+    while True:
+        await run_in_threadpool(backend.warm_up)
+        await asyncio.sleep(10)
+
+
+@asynccontextmanager
+async def lifespan(_app):
+    if not isinstance(backend, GigaChatBackend):
+        yield
+        return
+
+    warmer = asyncio.create_task(keep_model_ready())
+    try:
+        yield
+    finally:
+        warmer.cancel()
+        with suppress(asyncio.CancelledError):
+            await warmer
+
+
+app = FastAPI(title="NLP Emotion Service", lifespan=lifespan)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_request, _error):
+    return JSONResponse(status_code=422, content={"detail": "Invalid request"})
 
 
 class AnalyzeRequest(BaseModel):
@@ -77,7 +116,11 @@ async def analyze(req: AnalyzeRequest):
         raise HTTPException(status_code=400, detail="Text is required")
 
     try:
-        raw_scores = backend.analyze(req.text)
+        result = await run_in_threadpool(backend.analyze, req.text)
+        if isinstance(result, str):
+            return {"emotion": result, "score": None, "scores": None, "top3": [], "model": backend.model}
+
+        raw_scores = result
         total = sum(raw_scores.values())
         if not total > 0 or any(not 0 <= score <= 1 for score in raw_scores.values()):
             raise ValueError("Invalid emotion scores")
@@ -99,4 +142,6 @@ async def analyze(req: AnalyzeRequest):
 
 @app.get("/health")
 async def health():
+    if isinstance(backend, GigaChatBackend) and not backend.ready:
+        raise HTTPException(status_code=503, detail="NLP model is warming up")
     return {"status": "ok", "model": backend.model}
