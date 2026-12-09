@@ -1,14 +1,13 @@
-FROM python:3.11-slim AS gigachat
+FROM python:3.11-slim AS runtime
 WORKDIR /app
 COPY requirements-runtime.txt .
 RUN pip install --no-cache-dir -r requirements-runtime.txt
 COPY app.py gigachat.py model.txt ./
 
-ENV NLP_BACKEND=gigachat
 EXPOSE 8000
 CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
 
-FROM gigachat AS aniemore
+FROM runtime AS aniemore
 ENV NLP_BACKEND=aniemore
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
@@ -22,3 +21,6 @@ pipeline(
     top_k=None,
 )
 PYTHON
+
+FROM runtime AS gigachat
+ENV NLP_BACKEND=gigachat

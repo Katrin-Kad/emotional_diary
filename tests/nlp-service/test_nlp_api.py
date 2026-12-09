@@ -39,7 +39,7 @@ def load_app(monkeypatch, backend_name):
     else:
         monkeypatch.setenv("NLP_BACKEND", backend_name)
     spec.loader.exec_module(module)
-    if backend_name == "gigachat":
+    if backend_name in (None, "gigachat"):
         transformers.pipeline.assert_not_called()
     else:
         assert transformers.pipeline.call_args.kwargs["top_k"] is None
@@ -48,7 +48,7 @@ def load_app(monkeypatch, backend_name):
 
 @pytest.fixture
 def nlp_app(monkeypatch):
-    module, classifier = load_app(monkeypatch, None)
+    module, classifier = load_app(monkeypatch, "aniemore")
     classifier.return_value = [
         {"label": label, "score": score}
         for label, score in zip(LABELS, [0.2, 0.3, 0.8, 0.09, 0.1, 0.05, 0.06])
@@ -137,8 +137,8 @@ def test_analysis_failure_hides_diary_text(nlp_app):
 
 
 def test_gigachat_requires_warm_up_and_returns_a_label_without_scores(monkeypatch):
-    # Пока модель прогревается, дневник получает 503. После прогрева приходит одна догадка.
-    module, _ = load_app(monkeypatch, "gigachat")
+    # По умолчанию работает GigaChat. После прогрева он возвращает одну догадку.
+    module, _ = load_app(monkeypatch, None)
     upstream = Mock(side_effect=[
         {"models": []},
         {"done": True, "message": {"content": '{"emotion": "счастье"}'}},

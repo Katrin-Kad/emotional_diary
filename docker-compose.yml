@@ -29,13 +29,28 @@ services:
       retries: 20
       start_period: 60s
 
+  ollama:
+    extends:
+      file: ./nlp-service/compose.gigachat.yaml
+      service: ollama
+
+  download-model:
+    extends:
+      file: ./nlp-service/compose.gigachat.yaml
+      service: download-model
+
   nlp-service:
-    build: ./nlp-service
+    build:
+      context: ./nlp-service
+      target: ${NLP_BACKEND:-gigachat}
     environment:
-      HF_TOKEN: ${HF_TOKEN}
-      NLP_BACKEND: ${NLP_BACKEND:-aniemore}
+      HF_TOKEN: ${HF_TOKEN:-}
+      NLP_BACKEND: ${NLP_BACKEND:-gigachat}
     expose:
       - "8000"
+    depends_on:
+      download-model:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 30s
@@ -77,3 +92,4 @@ services:
 volumes:
   pgdata:
   neo4jdata:
+  models:

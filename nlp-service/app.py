@@ -67,7 +67,7 @@ BACKENDS = {
     "aniemore": AniemoreBackend,
     "gigachat": lambda: GigaChatBackend(set(LABEL_MAP.values())),
 }
-backend_name = os.getenv("NLP_BACKEND", "aniemore")
+backend_name = os.getenv("NLP_BACKEND", "gigachat")
 if backend_name not in BACKENDS:
     sys.exit("FATAL: Unsupported NLP_BACKEND. Available backends: " + ", ".join(BACKENDS))
 

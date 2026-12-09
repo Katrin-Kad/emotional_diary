@@ -31,7 +31,7 @@ cd Affecta
 docker compose up -d --build
 ```
 
-При первом запуске стандартная сборка загружает Aniemore (~1,5 ГБ). Отдельная ВМ с GigaChat подключается через `NLP_SERVICE_URL`.
+При первом запуске Docker Compose скачивает GigaChat 3.1 Lightning (~6,5 ГБ) в локальный том Ollama. Модель готова после прогрева. Для запуска с отдельной ВМ настрой `NLP_SERVICE_URL` по [инструкции NLP](nlp-service/README.md).
 
 | Сервис | URL |
 |---|---|
