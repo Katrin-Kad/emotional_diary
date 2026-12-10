@@ -15,7 +15,8 @@ const PERIOD_COUNTS = `
     FROM users u WHERE u.id = $1
   ), counts AS (
     SELECT ${ENTRY_DAY} AS day, e.emotion_final AS emotion, entry_tags.names AS tags,
-           COUNT(*)::integer AS count
+           COUNT(*)::integer AS count,
+           EXTRACT(EPOCH FROM MAX(e.created_at))::double precision AS latest_entry_at
     FROM entries e JOIN account u ON u.id = e.user_id
     CROSS JOIN LATERAL (
       SELECT COALESCE(array_agg(t.name::text ORDER BY t.name), ARRAY[]::text[]) AS names
@@ -34,7 +35,7 @@ const PERIOD_COUNTS = `
     SELECT DISTINCT counts.day, u.today FROM counts CROSS JOIN account u WHERE u.first_day IS NULL
   )
   SELECT to_char(days.day, 'YYYY-MM-DD') AS date, days.today - days.day AS days_ago,
-         counts.emotion, counts.tags, counts.count
+         counts.emotion, counts.tags, counts.count, counts.latest_entry_at
   FROM days LEFT JOIN counts USING (day)
   ORDER BY days.day
 `;
@@ -53,12 +54,12 @@ function currentStreak(activeDays) {
 async function getPeriodStats(userId, period, tag) {
   const [{ rows }, { rows: tags }, definitions] = await Promise.all([
     db.query(PERIOD_COUNTS, [userId, period, tag]),
-    db.query('SELECT name FROM tags ORDER BY id'),
+    db.query('SELECT name FROM tags ORDER BY name COLLATE "C"'),
     emotions,
   ]);
   const emptyEmotions = Object.fromEntries(definitions.map(({ name }) => [name, 0]));
   const byEmotion = { ...emptyEmotions };
-  const byTag = Object.fromEntries(tags.map(({ name }) => [name, 0]));
+  const byTag = Object.fromEntries(tags.map(({ name }) => [name, { count: 0, latestEntryAt: -Infinity }]));
   const counts = Object.fromEntries([...Object.keys(byTag), UNTAGGED].map((name) => [name, { ...emptyEmotions }]));
   const days = new Map();
   const activeDays = new Set();
@@ -76,7 +77,11 @@ async function getPeriodStats(userId, period, tag) {
     activeDays.add(daysAgo);
 
     const entryTags = row.tags.length ? row.tags : [UNTAGGED];
-    for (const name of row.tags) byTag[name] += count;
+    for (const name of row.tags) {
+      const tagStats = byTag[name];
+      tagStats.count += count;
+      tagStats.latestEntryAt = Math.max(tagStats.latestEntryAt, row.latest_entry_at);
+    }
     if (!Object.hasOwn(byEmotion, emotion)) continue;
 
     day.emotions[emotion] += count;
@@ -94,7 +99,10 @@ async function getPeriodStats(userId, period, tag) {
   });
 
   const emotion = descendingCounts(byEmotion)[0]?.[0] ?? null;
-  const topTag = descendingCounts(byTag)[0]?.[0] ?? null;
+  const rankedTags = Object.entries(byTag)
+    .filter(([, stats]) => stats.count > 0)
+    .sort(([, a], [, b]) => b.count - a.count || b.latestEntryAt - a.latestEntryAt);
+  const topTag = rankedTags[0]?.[0] ?? null;
   const recommendation = emotion ? (await getRecommendation(emotion, topTag)).recommendation : null;
 
   return {

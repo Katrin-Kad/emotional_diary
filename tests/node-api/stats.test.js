@@ -26,7 +26,8 @@ async function seedPeriodEntries({ client, owner, other }) {
     WITH seeded AS (
       INSERT INTO entries (user_id, text, emotion_nlp, emotion_final, status, created_at)
       SELECT user_id, source, 'страх', emotion, status,
-             (local_day::date + time '00:01') AT TIME ZONE 'Asia/Tokyo'
+             (local_day::date + CASE WHEN source = 'work-three' THEN time '00:02' ELSE time '00:01' END)
+               AT TIME ZONE 'Asia/Tokyo'
       FROM (VALUES
         ($1::integer, $3::text, 'work-one',   'счастье',    'done'),
         ($1,          $3,       'work-two',   'счастье',    'done'),
@@ -90,6 +91,7 @@ test('period stats reflect the diary owner and their local calendar', {
     assert.equal(body.matrix.counts.работа.страх, 0);
     assert.equal(body.matrix.max, 2);
     assert.equal(body.insight.period, 'week');
+
     assert.equal(body.insight.tag, 'работа');
   });
 
@@ -148,5 +150,23 @@ test('period stats reflect the diary owner and their local calendar', {
     await fixture.api.get('/stats').expect(401);
     await get({ period: 'year' }).expect(400);
     await get({ tag: ['работа', 'отдых'] }).expect(400);
+  });
+
+  await t.test('the most recent tag takes over when it matches the leading count', async () => {
+    // У отдыха три записи, у работы две. Более свежая незавершённая запись пока не влияет на инсайт.
+    const setStatus = (status) => fixture.client.query(
+      "UPDATE entries SET status = $1 WHERE user_id = $2 AND text = 'work-three'",
+      [status, fixture.owner.id],
+    );
+    await setStatus('pending');
+
+    const { body: before } = await get({ period: 'week' }).expect(200);
+    assert.equal(before.insight.tag, 'отдых');
+
+    // После завершения записи работа догоняет отдых и становится темой инсайта.
+    await setStatus('done');
+
+    const { body: after } = await get({ period: 'week' }).expect(200);
+    assert.equal(after.insight.tag, 'работа');
   });
 });
