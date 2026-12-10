@@ -2,6 +2,7 @@ const router = require('express').Router();
 const authMiddleware = require('../middleware/auth');
 const stats = require('../controllers/statsController');
 
+router.get('/', authMiddleware, stats.getPeriodStats);
 router.get('/summary', authMiddleware, stats.getSummary);
 router.get('/emotions', authMiddleware, stats.getEmotionStats);
 router.get('/tags', authMiddleware, stats.getTagStats);

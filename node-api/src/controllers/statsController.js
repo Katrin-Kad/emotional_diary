@@ -1,9 +1,25 @@
 const db = require('../db');
 const { ENTRY_DAY, TODAY } = require('../db/localDay');
 const knowledgeBase = require('../services/knowledgeBase');
+const { getPeriodStats } = require('../services/periodStats');
 
 const emotions = require('../db/emotions');
 const TAGS = ['учёба', 'работа', 'отношения', 'здоровье', 'друзья', 'семья', 'отдых'];
+
+exports.getPeriodStats = async (req, res) => {
+  const { period = 'week', tag } = req.query;
+  if (!['week', 'month', 'all'].includes(period) || (tag !== undefined && typeof tag !== 'string')) {
+    return res.status(400).json({ error: 'Invalid period or tag' });
+  }
+
+  try {
+    const stats = await getPeriodStats(req.user.id, period, tag || null);
+    return res.json(stats);
+  } catch {
+    console.error('Failed to load period statistics');
+    return res.status(500).json({ error: 'Server error' });
+  }
+};
 
 exports.getSummary = async (req, res) => {
   const userId = req.user.id;
