@@ -279,6 +279,77 @@ const options = {
       },
       '/advice/{id}/open': { post: adviceOperation(false) },
       '/advice/{id}/rate': { post: adviceOperation(true) },
+      '/stats': {
+        get: {
+          tags: ['Stats'],
+          summary: 'Diary analytics for a period in the user timezone',
+          security: [{ cookieAuth: [] }],
+          parameters: [
+            {
+              name: 'period', in: 'query',
+              description: 'Current calendar week (Monday to today), current month to date, or all time.',
+              schema: { type: 'string', enum: ['week', 'month', 'all'], default: 'week' },
+            },
+            {
+              name: 'tag', in: 'query',
+              description: 'Filter every section by tag. Use другое for untagged entries, or omit to include all tags.',
+              schema: { type: 'string' },
+            },
+          ],
+          responses: {
+            200: {
+              description: 'Statistics for completed entries, using their final emotion',
+              content: { 'application/json': { schema: {
+                type: 'object',
+                required: ['summary', 'byEmotion', 'byDay', 'matrix', 'insight'],
+                properties: {
+                  summary: {
+                    type: 'object',
+                    properties: {
+                      entries: { type: 'integer' },
+                      activeDays: { type: 'integer' },
+                      streak: { type: 'integer' },
+                    },
+                  },
+                  byEmotion: { type: 'object', additionalProperties: { type: 'integer' } },
+                  byDay: {
+                    type: 'array',
+                    description: 'Week and month include elapsed days without entries. All time includes active days only.',
+                    items: {
+                      type: 'object',
+                      required: ['date', 'entries'],
+                      properties: {
+                        date: { type: 'string', format: 'date' },
+                        entries: { type: 'integer' },
+                        emotions: { type: 'object', additionalProperties: { type: 'integer' }, description: 'Week only.' },
+                        topEmotions: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'Month and all time.' },
+                      },
+                    },
+                  },
+                  matrix: {
+                    type: 'object',
+                    properties: {
+                      counts: { type: 'object', additionalProperties: { type: 'object', additionalProperties: { type: 'integer' } } },
+                      max: { type: 'integer' },
+                    },
+                  },
+                  insight: {
+                    type: 'object',
+                    properties: {
+                      emotion: { type: 'string', nullable: true },
+                      tag: { type: 'string', nullable: true },
+                      recommendation: { type: 'string', nullable: true },
+                      period: { type: 'string', enum: ['week', 'month', 'all'] },
+                    },
+                  },
+                },
+              } } },
+            },
+            400: { description: 'Invalid period or tag parameter' },
+            401: { description: 'Authentication required' },
+          },
+        },
+      },
       '/stats/week': {
         get: {
           tags: ['Stats'],
