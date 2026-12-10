@@ -45,18 +45,15 @@ function listResponse(entries: Entry[], search: URLSearchParams) {
   });
 }
 
-function emotionStatsResponse(entries: Entry[], date: string | null) {
-  const matching = entries.filter(
-    (entry) => !date || localDate(timezone, new Date(entry.createdAt)) === date,
-  );
-  return Response.json(
-    Object.fromEntries(
+function periodStatsResponse(entries: Entry[]) {
+  return Response.json({
+    byEmotion: Object.fromEntries(
       ['грусть', 'счастье', 'страх'].map((emotion) => [
         emotion,
-        matching.filter((entry) => entry.emotion === emotion).length,
+        entries.filter((entry) => entry.emotion === emotion).length,
       ]),
     ),
-  );
+  });
 }
 
 export function installApi(
@@ -119,8 +116,7 @@ export function installApi(
       }
       return Response.json({ savedGood: true });
     }
-    if (url.pathname === '/stats/emotions')
-      return emotionStatsResponse(entries, url.searchParams.get('date'));
+    if (url.pathname === '/stats') return periodStatsResponse(entries);
     if (url.pathname === '/strategies') {
       return Response.json({
         sphere: 'ресурс',

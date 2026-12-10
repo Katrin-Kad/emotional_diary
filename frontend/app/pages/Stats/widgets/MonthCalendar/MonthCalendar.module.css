@@ -1,0 +1,12 @@
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.navigation { display: flex; gap: 4px; }
+.navigation button { display: grid; place-items: center; width: 28px; height: 32px; border: 0; border-radius: 8px; background: transparent; color: #697089; cursor: pointer; }
+.navigation button:disabled { opacity: 0.4; cursor: default; }
+.calendar { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; text-align: center; }
+.weekday { color: #697089; font-size: 13px; padding: 5px 0; }
+.day { display: flex; min-width: 0; flex-direction: column; align-items: center; gap: 3px; min-height: 38px; padding: 5px 0; border-radius: 12px; font-size: 14px; }
+.day[aria-current='date'] { outline: 2px solid #3f7cf0; outline-offset: -2px; }
+.day[data-future='true'] { color: #777e91; }
+.dots { display: flex; align-items: center; gap: 2px; min-height: 8px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; }
+.dots b { font-size: 10px; line-height: 1; }

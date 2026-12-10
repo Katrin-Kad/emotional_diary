@@ -9,7 +9,8 @@ import styles from './AppShell.module.css';
 export default function AppShell() {
   const authed = useAppSelector((state) => state.auth.authed) === true;
   const { pathname } = useLocation();
-  const memberContent = pathname === '/diary' ? `${styles.memberContent} ${styles.diaryContent}` : styles.memberContent;
+  const wideContent = pathname === '/diary' || pathname === '/analytics';
+  const memberContent = wideContent ? `${styles.memberContent} ${styles.wideMemberContent}` : styles.memberContent;
 
   return (
     <div className={authed ? styles.memberShell : styles.shell}>

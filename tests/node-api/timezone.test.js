@@ -132,21 +132,20 @@ test(
           ['2020-06-05T21:30:00.000Z'],
         );
 
-        await get('/stats/trends?from=2020-06-05&to=2020-06-06').expect(200, [
-          { date: '2020-06-05', emotions: ['грусть'] },
-          { date: '2020-06-06', emotions: ['счастье'] },
+        const stats = (await get('/stats?period=all').expect(200)).body;
+        assert.deepEqual(stats.byDay, [
+          { date: '2020-06-05', entries: 1, topEmotions: ['грусть'], moreEmotions: 0 },
+          { date: '2020-06-06', entries: 1, topEmotions: ['счастье'], moreEmotions: 0 },
         ]);
-        const emotions = (
-          await get('/stats/emotions').query({ date: '2020-06-05', tag: 'работа' }).expect(200)
-        ).body;
-        assert.equal(emotions.грусть, 1);
+        assert.equal(stats.matrix.totals.работа, 1);
+        assert.equal(stats.matrix.totals.другое, 1);
+        assert.equal(stats.matrix.counts.другое.счастье, 1);
 
-        const tags = (await get('/stats/tags?date=2020-06-05').expect(200)).body;
-        assert.equal(tags.работа, 1);
-        assert.equal(tags.другое, 0);
-        const nextDayTags = (await get('/stats/tags?date=2020-06-06').expect(200)).body;
-        assert.equal(nextDayTags.работа, 0);
-        assert.equal(nextDayTags.другое, 1);
+        const work = (await get('/stats?period=all').query({ tag: 'работа' }).expect(200)).body;
+        assert.equal(work.byEmotion.грусть, 1);
+        assert.equal(work.byDay.length, 1);
+        assert.equal(work.byDay[0].date, '2020-06-05');
+
       },
     );
 
@@ -164,11 +163,11 @@ test(
     `,
           [user.id],
         );
-        await get('/stats/summary').expect(200, { totalEntries: 4, activeDays: 4, streak: 2 });
-        const insight = (await get('/stats/insight').expect(200)).body;
+        const stats = (await get('/stats?period=all').expect(200)).body;
 
-        assert.equal(insight.period, '3days');
-        assert.equal(insight.emotion, 'счастье');
+        assert.deepEqual(stats.summary, { entries: 4, activeDays: 4, streak: 2 });
+        assert.equal(stats.insight.period, 'all');
+        assert.equal(stats.insight.emotion, 'счастье');
       },
     );
 
