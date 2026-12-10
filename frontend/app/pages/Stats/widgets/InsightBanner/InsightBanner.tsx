@@ -1,73 +1,27 @@
-import { useEffect, useState } from 'react';
 import Ghost from '../../../../components/Ghost/Ghost';
-import { useGetInsightQuery } from '../../../../shared/api/stats/statsApi';
-import type { Emotion } from '../../../../shared/helpers/emotions';
-import { isEmotionalUI } from '../../../../shared/helpers/variant';
-import { getEmotion } from '../../../../shared/helpers/emotions';
+import { Bubble, EmotionChip } from '../../../../components/ui';
+import type { Insight, StatsMatrix } from '../../../../shared/api/stats/statsApi';
+import { capitalize, entryWord } from '../statsDisplay';
 import styles from './InsightBanner.module.css';
 
-const periodLabel = (period: '3days' | '7days' | 'all') =>
-  period === '3days' ? 'Последние 3 дня' :
-  period === '7days' ? 'Последнюю неделю' :
-  'За всё время';
-
-const TAG_ACC: Record<string, string> = {
-  учёба: 'учёбу',
-  работа: 'работу',
-  отношения: 'отношения',
-  здоровье: 'здоровье',
-  друзья: 'друзей',
-  семья: 'семью',
-  отдых: 'отдых',
-};
-
-export default function InsightBanner() {
-  const { data: insight, isFetching } = useGetInsightQuery(undefined, { refetchOnMountOrArgChange: true });
-  const [emotionTrigger, setEmotionTrigger] = useState<{ emotion: Emotion; id: number } | null>(null);
-
-  useEffect(() => {
-    if (insight?.emotion && isEmotionalUI) {
-      setEmotionTrigger({ emotion: insight.emotion, id: Date.now() });
-    }
-  }, [insight]);
-
-  const renderInsight = () => {
-    if (isFetching) return 'Загрузка...';
-    if (!insight || insight.period === 'none') {
-      return <span>Пока записей маловато — но я уже жду твоих мыслей</span>;
-    }
-    const { tag, emotion, recommendation, period } = insight;
-    const label = periodLabel(period);
-    const display = getEmotion(emotion);
-    if (tag) {
-      return (
-        <>
-          {label} ты чаще писал про <strong>{TAG_ACC[tag] ?? tag}</strong> — и в совновном это была{' '}
-          <strong style={{ color: display.ink }}>{display.label}</strong>. {recommendation}
-        </>
-      );
-    }
-    return (
-      <>
-        {label} чаще всего это была{' '}
-        <strong style={{ color: display.ink }}>{display.label}</strong>. {recommendation}
-      </>
-    );
-  };
-
+export default function InsightBanner({ insight, matrix }: { insight: Insight; matrix: StatsMatrix }) {
+  const { tag, emotion, recommendation } = insight;
+  const count = tag && emotion ? matrix.counts[tag]?.[emotion] ?? 0 : 0;
   return (
-    <div className={styles.insightRow}>
-      <div className={styles.insightMascot}>
-        <Ghost
-          size={134}
-          state={emotionTrigger ? 'react' : 'idle'}
-          emotion={emotionTrigger?.emotion}
-          reactionId={emotionTrigger?.id}
-        />
-      </div>
-      <div className={styles.insightBubble}>
-        <p className={`${styles.insightText} ym-hide-content`}>{renderInsight()}</p>
-      </div>
-    </div>
+    <section className={styles.insight + ' ym-hide-content'} aria-label="Инсайт за период">
+      <div className={styles.ghost}><Ghost size={96} state="idle" /></div>
+      <Bubble className={styles.bubble}>
+        {emotion ? (
+          <>
+            <div className={styles.labels}>
+              {tag && <><span className={styles.tag}>{capitalize(tag)}</span><span aria-hidden="true">+</span></>}
+              <EmotionChip emotion={emotion} />
+            </div>
+            {count > 0 && tag && <p>{count} {entryWord(count)} из {matrix.totals[tag]} с этим тегом.</p>}
+            {recommendation && <p>{recommendation}</p>}
+          </>
+        ) : <p>Пока записей маловато — но я уже жду твоих мыслей</p>}
+      </Bubble>
+    </section>
   );
 }

@@ -1,0 +1,13 @@
+.chart { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 14px; padding: 0; margin: 0; list-style: none; }
+.column { display: grid; justify-items: center; gap: 8px; width: 100%; min-width: 0; padding: 0 2px; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.column[aria-pressed='true'] { background: #edf3fd; }
+.plot { display: flex; position: relative; flex-direction: column-reverse; width: 100%; height: 185px; padding-top: 20px; }
+.bar { display: flex; flex-direction: column; min-height: 3px; border-radius: 10px 10px 4px 4px; background: #e8ecf5; overflow: hidden; }
+.bar span { min-height: 0; }
+.total, .column time { text-align: center; color: #697089; font-size: 13px; }
+.column time:first-letter { text-transform: uppercase; }
+.description { padding: 10px 12px; border-radius: 12px; background: #f3f6fb; font-size: 14px; }
+@media (max-width: 600px) {
+  .chart { gap: 8px; }
+  .plot { height: 153px; }
+}

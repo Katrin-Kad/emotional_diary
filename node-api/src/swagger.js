@@ -323,6 +323,7 @@ const options = {
                         entries: { type: 'integer' },
                         emotions: { type: 'object', additionalProperties: { type: 'integer' }, description: 'Week only.' },
                         topEmotions: { type: 'array', maxItems: 3, items: { type: 'string' }, description: 'Month and all time.' },
+                        moreEmotions: { type: 'integer', description: 'Number of distinct emotions beyond the top three for this day.' },
                       },
                     },
                   },
@@ -330,6 +331,7 @@ const options = {
                     type: 'object',
                     properties: {
                       counts: { type: 'object', additionalProperties: { type: 'object', additionalProperties: { type: 'integer' } } },
+                      totals: { type: 'object', additionalProperties: { type: 'integer' } },
                       max: { type: 'integer' },
                     },
                   },
@@ -409,44 +411,6 @@ const options = {
           summary: 'Get UI reaction for emotion from Neo4j',
           parameters: [{ name: 'emotion', in: 'query', required: true, schema: { type: 'string' } }],
           responses: { 200: { description: 'UI animation/style/color' } },
-        },
-      },
-      '/stats/summary': {
-        get: {
-          tags: ['Stats'],
-          summary: 'Get total entries count and active days',
-          security: [{ cookieAuth: [] }],
-          responses: { 200: { description: '{ totalEntries, activeDays }' } },
-        },
-      },
-      '/stats/emotions': {
-        get: {
-          tags: ['Stats'],
-          summary: 'Emotion counts (all-time or by date)',
-          security: [{ cookieAuth: [] }],
-          parameters: [{ name: 'date', in: 'query', schema: { type: 'string', format: 'date' } }],
-          responses: { 200: { description: 'Map emotion → count' } },
-        },
-      },
-      '/stats/tags': {
-        get: {
-          tags: ['Stats'],
-          summary: 'Tag counts (all-time or by date)',
-          security: [{ cookieAuth: [] }],
-          parameters: [{ name: 'date', in: 'query', schema: { type: 'string', format: 'date' } }],
-          responses: { 200: { description: 'Map tag → count' } },
-        },
-      },
-      '/stats/trends': {
-        get: {
-          tags: ['Stats'],
-          summary: 'Daily emotion trends (tied emotions shown as array)',
-          security: [{ cookieAuth: [] }],
-          parameters: [
-            { name: 'from', in: 'query', schema: { type: 'string', format: 'date' } },
-            { name: 'to', in: 'query', schema: { type: 'string', format: 'date' } },
-          ],
-          responses: { 200: { description: 'Array of { date, emotions[] }' } },
         },
       },
     },

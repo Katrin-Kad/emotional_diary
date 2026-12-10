@@ -60,10 +60,10 @@ test('refinement refreshes the diary list, week and already cached analytics', a
   const close = openDiary();
 
   // Загружаем аналитику до уточнения.
-  const query = statsApi.endpoints.getEmotionStats;
-  const args = { date: today };
+  const query = statsApi.endpoints.getPeriodStats;
+  const args = { period: 'all' } as const;
   const existing = close.store.dispatch(query.initiate(args));
-  expect((await existing.unwrap()).грусть).toBe(1);
+  expect((await existing.unwrap()).byEmotion.грусть).toBe(1);
   const week = within(screen.getByRole('list', { name: 'Неделя' }));
   expect(await week.findByRole('button', { name: /Печаль/ })).toBeTruthy();
 
@@ -82,7 +82,7 @@ test('refinement refreshes the diary list, week and already cached analytics', a
   ).toBeTruthy();
 
   await waitFor(() =>
-    expect(query.select(args)(close.store.getState()).data).toMatchObject({
+    expect(query.select(args)(close.store.getState()).data?.byEmotion).toMatchObject({
       грусть: 0,
       счастье: 1,
     }),

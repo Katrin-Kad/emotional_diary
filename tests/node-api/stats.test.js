@@ -109,6 +109,7 @@ test('period stats reflect the diary owner and their local calendar', {
       date: dates.today,
       entries: 7,
       topEmotions: ['счастье', 'грусть', 'энтузиазм'],
+      moreEmotions: 1,
     });
   });
 
@@ -142,6 +143,7 @@ test('period stats reflect the diary owner and their local calendar', {
     assert.equal(untagged.summary.entries, 1);
     assert.equal(untagged.byDay.at(-1).entries, 1);
     assert.equal(untagged.matrix.max, 0);
+    assert.equal(untagged.matrix.totals.другое, 1);
     assert.equal(untagged.insight.emotion, null);
   });
 

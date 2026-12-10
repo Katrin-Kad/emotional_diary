@@ -1,0 +1,12 @@
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 20px; }
+.heading h1 { margin: 0; font-size: 40px; line-height: 1.15; }
+.range { margin: 0 0 6px; color: #697089; }
+@media (max-width: 600px) {
+  .heading { align-items: stretch; flex-direction: column; gap: 14px; }
+  .heading h1 { font-size: 29px; }
+}
+.heading fieldset input:checked + span { background: #3f7cf0; color: #fff; }
+@media (max-width: 600px) {
+  .heading fieldset { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .heading fieldset span { display: block; padding-inline: 5px; text-align: center; }
+}

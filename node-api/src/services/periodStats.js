@@ -64,6 +64,7 @@ async function getPeriodStats(userId, period, tag) {
   const days = new Map();
   const activeDays = new Set();
   let entries = 0;
+  let untaggedEntries = 0;
   let max = 0;
 
   for (const row of rows) {
@@ -77,6 +78,7 @@ async function getPeriodStats(userId, period, tag) {
     activeDays.add(daysAgo);
 
     const entryTags = row.tags.length ? row.tags : [UNTAGGED];
+    if (!row.tags.length) untaggedEntries += count;
     for (const name of row.tags) {
       const tagStats = byTag[name];
       tagStats.count += count;
@@ -92,11 +94,18 @@ async function getPeriodStats(userId, period, tag) {
     }
   }
 
-  const byDay = Array.from(days.values(), (day) => period === 'week' ? day : {
-    date: day.date,
-    entries: day.entries,
-    topEmotions: descendingCounts(day.emotions).slice(0, 3).map(([emotion]) => emotion),
+  const byDay = Array.from(days.values(), (day) => {
+    if (period === 'week') return day;
+    const ranked = descendingCounts(day.emotions);
+    return {
+      date: day.date,
+      entries: day.entries,
+      topEmotions: ranked.slice(0, 3).map(([emotion]) => emotion),
+      moreEmotions: Math.max(0, ranked.length - 3),
+    };
   });
+  const totals = Object.fromEntries(Object.entries(byTag).map(([name, stats]) => [name, stats.count]));
+  totals[UNTAGGED] = untaggedEntries;
 
   const emotion = descendingCounts(byEmotion)[0]?.[0] ?? null;
   const rankedTags = Object.entries(byTag)
@@ -109,7 +118,7 @@ async function getPeriodStats(userId, period, tag) {
     summary: { entries, activeDays: activeDays.size, streak: currentStreak(activeDays) },
     byEmotion,
     byDay,
-    matrix: { counts, max },
+    matrix: { counts, totals, max },
     insight: { emotion, tag: topTag, recommendation, period },
   };
 }

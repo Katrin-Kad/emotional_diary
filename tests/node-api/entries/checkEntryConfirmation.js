@@ -83,15 +83,11 @@ async function checkEntryConfirmation(t, fixture) {
         (await authenticated('get', `/entries?date=${day}`).expect(200)).body.pagination.total,
         0,
       );
-      await authenticated('get', `/stats/trends?from=${day}&to=${day}`).expect(200, []);
-      assert.equal(
-        (await authenticated('get', '/stats/summary').expect(200)).body.totalEntries,
-        1,
-      );
-      assert.equal(
-        (await authenticated('get', `/stats/tags?date=${day}`).expect(200)).body.работа,
-        0,
-      );
+      const pendingStats = (await authenticated('get', '/stats?period=week').expect(200)).body;
+
+      assert.equal(pendingStats.byDay.find(({ date }) => date === day).entries, 0);
+      assert.equal(pendingStats.summary.entries, 0);
+      assert.equal(pendingStats.matrix.totals.работа, 0);
 
       assert.equal(queryGraph.mock.callCount(), 0);
 
@@ -113,20 +109,18 @@ async function checkEntryConfirmation(t, fixture) {
       assert.equal(done.data[0].emotion, 'страх');
       assert.deepEqual(done.data[0].tags, ['работа']);
 
-      await authenticated('get', `/stats/trends?from=${day}&to=${day}`).expect(200, [
-        { date: day, emotions: ['страх'] },
-      ]);
-      assert.equal(
-        (await authenticated('get', `/stats/tags?date=${day}`).expect(200)).body.работа,
-        1,
-      );
-      const emotionStats = (
-        await authenticated('get', `/stats/emotions?date=${day}`).expect(200)
-      ).body;
-
-      assert.equal(emotionStats.страх, 1);
-      assert.equal(emotionStats.грусть, 0);
       assert.equal(queryGraph.mock.callCount(), 1);
+      const emotionStats = (await authenticated('get', '/stats?period=all').expect(200)).body;
+
+      assert.deepEqual(emotionStats.byDay.find(({ date }) => date === day), {
+        date: day,
+        entries: 1,
+        topEmotions: ['страх'],
+        moreEmotions: 0,
+      });
+      assert.equal(emotionStats.matrix.totals.работа, 1);
+      assert.equal(emotionStats.byEmotion.страх, 1);
+      assert.equal(emotionStats.matrix.counts.работа.грусть, 0);
 
       // Два одинаковых уточнения подряд сохраняют одну строку истории.
       const refined = { emotion: 'счастье', confirm: 'own' };
@@ -152,15 +146,16 @@ async function checkEntryConfirmation(t, fixture) {
         await authenticated('get', `/entries?date=${day}&limit=20`).expect(200)
       ).body;
       assert.equal(updatedList.data[0].emotion, 'счастье');
-      const updatedStats = (
-        await authenticated('get', `/stats/emotions?date=${day}`).expect(200)
-      ).body;
+      const updatedStats = (await authenticated('get', '/stats?period=all').expect(200)).body;
 
-      assert.equal(updatedStats.страх, 0);
-      assert.equal(updatedStats.счастье, 1);
-      await authenticated('get', `/stats/trends?from=${day}&to=${day}`).expect(200, [
-        { date: day, emotions: ['счастье'] },
-      ]);
+      assert.equal(updatedStats.byEmotion.страх, 0);
+      assert.equal(updatedStats.byEmotion.счастье, 1);
+      assert.deepEqual(updatedStats.byDay.find(({ date }) => date === day), {
+        date: day,
+        entries: 1,
+        topEmotions: ['счастье'],
+        moreEmotions: 0,
+      });
       const saved = await client.query('SELECT confirmed_at FROM entries WHERE id = $1', [id]);
 
       assert.ok(saved.rows[0].confirmed_at instanceof Date);
