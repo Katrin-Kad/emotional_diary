@@ -97,6 +97,7 @@ export function installApi(
   );
   vi.stubGlobal('fetch', async (request: Request) => {
     const url = new URL(request.url);
+    if (url.pathname === '/me/export' && request.method === 'GET') return Response.json([]);
     if (url.pathname === '/me/settings') {
       if (request.method === 'PATCH') {
         const body = await request.json() as Record<string, unknown>;

@@ -1,5 +1,6 @@
 const bcrypt = require('bcrypt');
 const db = require('../db');
+const withDiaryExportLock = require('../db/withDiaryExportLock');
 const { genders } = require('../config/profile');
 const { TOKEN_COOKIE_OPTIONS } = require('./authController');
 
@@ -84,7 +85,10 @@ exports.changePassword = endpoint(async (req, res) => {
 });
 
 exports.deleteEntries = endpoint(async (req, res) => {
-  await db.query('DELETE FROM entries WHERE user_id = $1', [req.user.id]);
+  await withDiaryExportLock(req.user.id, async (client) => {
+    await client.query('DELETE FROM diary_exports WHERE user_id = $1', [req.user.id]);
+    await client.query('DELETE FROM entries WHERE user_id = $1', [req.user.id]);
+  });
   return res.sendStatus(204);
 });
 

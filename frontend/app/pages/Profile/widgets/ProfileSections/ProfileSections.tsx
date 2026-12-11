@@ -4,15 +4,6 @@ import { Card } from '../../../../components/ui';
 import styles from '../Profile.module.css';
 import layout from './ProfileSections.module.css';
 
-export function ExportPreview() {
-  return (
-    <Card className={styles.panel}>
-      <h2>Мои данные</h2>
-      <p className={styles.muted}>Выгрузка записей в PDF и CSV пока недоступна.</p>
-    </Card>
-  );
-}
-
 export function RemindersPreview() {
   return (
     <Card className={styles.panel}>

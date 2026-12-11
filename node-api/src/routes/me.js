@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const auth = require('../middleware/auth');
 const me = require('../controllers/meController');
+const diaryExports = require('../controllers/diaryExportsController');
 
 const passwordAttempts = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -12,6 +13,9 @@ const passwordAttempts = rateLimit({
 });
 
 router.use(auth);
+router.post('/export', diaryExports.create);
+router.get('/export', diaryExports.list);
+router.get('/export/:id', diaryExports.download);
 router.get('/settings', me.getSettings);
 router.patch('/settings', me.patchSettings);
 router.patch('/password', passwordAttempts, me.changePassword);
