@@ -49,11 +49,13 @@ async function createEntryFixture(t) {
      RETURNING id`,
     [owner.id],
   );
+  await client.query("UPDATE users SET name = 'Synthetic name', gender = 'Женский' WHERE id = $1", [owner.id]);
   assert.deepEqual(await runMigrations(client), [
     '003_entry_confirmation',
     '004_advice_shown',
     '005_response_log',
     '006_saved_good_entries',
+    '007_profile_settings',
   ]);
 
   const scores = {

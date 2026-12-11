@@ -114,7 +114,7 @@ const options = {
         post: {
           tags: ['Auth'],
           summary: 'Register new user',
-          requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['email','password'], properties: { email: { type: 'string' }, password: { type: 'string' }, name: { type: 'string' }, gender: { type: 'string' } } } } } },
+          requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['email','password'], properties: { email: { type: 'string' }, password: { type: 'string' }, gender: { type: 'string', nullable: true, enum: ['Мужской', 'Женский', 'Другой', null] } } } } } },
           responses: { 201: { description: 'User created' }, 409: { description: 'Email exists' } },
         },
       },
@@ -350,6 +350,56 @@ const options = {
             400: { description: 'Invalid period or tag parameter' },
             401: { description: 'Authentication required' },
           },
+        },
+      },
+      '/me/settings': {
+        get: {
+          tags: ['Profile'],
+          summary: 'Get reaction settings, form of address and masked email',
+          security: [{ cookieAuth: [] }],
+          responses: { 200: { description: 'Current profile settings' }, 401: { description: 'Authentication required' } },
+        },
+        patch: {
+          tags: ['Profile'],
+          summary: 'Update selected profile settings',
+          security: [{ cookieAuth: [] }],
+          requestBody: { content: { 'application/json': { schema: {
+            type: 'object', additionalProperties: false,
+            properties: {
+              response_mode: { type: 'string', enum: ['full', 'calm', 'off'] },
+              gender: { type: 'string', nullable: true, enum: ['Мужской', 'Женский', 'Другой', null] },
+              reminders: { type: 'object', properties: { enabled: { type: 'boolean' } }, required: ['enabled'] },
+            },
+          } } } },
+          responses: { 200: { description: 'Updated profile settings' }, 400: { description: 'Invalid settings' } },
+        },
+      },
+      '/me/password': {
+        patch: {
+          tags: ['Profile'],
+          summary: 'Change the password using the current password',
+          security: [{ cookieAuth: [] }],
+          requestBody: { required: true, content: { 'application/json': { schema: {
+            type: 'object', required: ['currentPassword', 'newPassword'],
+            properties: { currentPassword: { type: 'string', format: 'password' }, newPassword: { type: 'string', format: 'password' } },
+          } } } },
+          responses: { 204: { description: 'Password changed' }, 403: { description: 'Incorrect current password' } },
+        },
+      },
+      '/me/entries': {
+        delete: {
+          tags: ['Profile'], summary: 'Delete all diary entries for the current account',
+          security: [{ cookieAuth: [] }], responses: { 204: { description: 'Entries deleted' } },
+        },
+      },
+      '/me/account': {
+        delete: {
+          tags: ['Profile'], summary: 'Permanently delete the current account and its data',
+          security: [{ cookieAuth: [] }],
+          requestBody: { required: true, content: { 'application/json': { schema: {
+            type: 'object', required: ['password'], properties: { password: { type: 'string', format: 'password' } },
+          } } } },
+          responses: { 204: { description: 'Account deleted' }, 403: { description: 'Incorrect password' } },
         },
       },
       '/stats/week': {

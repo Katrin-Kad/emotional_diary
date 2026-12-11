@@ -5,7 +5,7 @@ import { getApiErrorMessage } from '../../../../shared/helpers/errors';
 import { getEmotion, type Emotion } from '../../../../shared/helpers/emotions';
 import { ym } from '../../../../shared/helpers/ym';
 
-type ReactionMode = 'full' | 'calm' | 'off';
+import type { ResponseMode } from '../../../../shared/api/profile/profileApi';
 type Point = { x: number; y: number };
 export type Answer = { confirm: 'yes' | 'own'; emotion: Emotion } | { confirm: 'later' };
 type PendingPrompt = {
@@ -28,7 +28,7 @@ function makePrompt(entry: CreateEntryResult, text: string): EntryPrompt {
   return { step: !entry.guess || entry.needsChoice ? 'low' : 'ask', text, entry };
 }
 
-export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'full') {
+export function useGhostDialog(onCompleted: () => void, mode: ResponseMode) {
   const [dialog, setDialog] = useState<Dialog | null>(null);
   const close = useCallback(() => setDialog(null), []);
   const [error, setError] = useState('');
@@ -73,7 +73,10 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
       const response = await confirmEntry({ id: prompt.entry.id, ...answer, ...(careShown ? { careShown } : {}) }).unwrap();
       const emotion = answer.confirm === 'later' ? prompt.entry.guess : answer.emotion;
       ym('reachGoal', 'entry_submitted', { emotion: emotion ?? undefined, tags: tag.current ? [tag.current] : [] });
-      if (answer.confirm === 'later') {
+      const noReaction = answer.confirm !== 'later' && !response.empathy && !response.placeholder && !response.advice;
+      if (mode === 'off' || noReaction) {
+        close();
+      } else if (answer.confirm === 'later') {
         setDialog({ step: 'later', guess: prompt.entry.guess });
       } else {
         const { empathy, placeholder } = getEmotion(answer.emotion);
@@ -82,7 +85,7 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
           entryId: prompt.entry.id,
           advice: response.advice ?? null,
           emotion: answer.emotion,
-          empathy: mode === 'off' ? 'Записал.' : response.empathy ?? empathy,
+          empathy: response.empathy ?? empathy,
           placeholder: response.placeholder ?? placeholder,
           effect: animate ? { point, startedAt: Date.now() } : null,
         });
@@ -111,5 +114,5 @@ export function useGhostDialog(onCompleted: () => void, mode: ReactionMode = 'fu
     if (prompt?.attempt?.failed) void send(prompt.attempt.answer, prompt.attempt.point);
   }
 
-  return { dialog, error, waiting, submit, send, continueAfterCare, showPicker, back, retry, close };
+  return { dialog, error, waiting, mode, submit, send, continueAfterCare, showPicker, back, retry, close };
 }

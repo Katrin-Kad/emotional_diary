@@ -1,11 +1,11 @@
 import { baseApi } from '../baseApi';
+import type { Gender } from '../profile/profileApi';
 import type { EntriesPage } from '../entries/entriesApi';
 
 export interface RegisterRequest {
   email: string;
   password: string;
-  name: string;
-  gender: string;
+  gender?: Gender;
   timezone?: string;
 }
 
@@ -18,13 +18,10 @@ export interface LoginRequest {
 export interface User {
   id: number;
   email: string;
-  name: string | null;
-  gender: string | null;
 }
 
 export interface LoginResult {
   message: string;
-  name: string | null;
 }
 
 export const authApi = baseApi.injectEndpoints({

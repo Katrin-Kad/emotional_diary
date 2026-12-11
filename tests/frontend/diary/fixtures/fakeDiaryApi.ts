@@ -84,6 +84,8 @@ export function installApi(
   const saved = initialEntries.filter((entry) => entry.savedGood);
   const writes: { method: string; path: string; body: Record<string, unknown> }[] = [];
   let pending: Entry | undefined;
+  let profile = { response_mode: 'full', gender: null, maskedEmail: 's•••••@example.test', reminders: { enabled: false } };
+
 
   vi.stubGlobal(
     'Request',
@@ -95,6 +97,14 @@ export function installApi(
   );
   vi.stubGlobal('fetch', async (request: Request) => {
     const url = new URL(request.url);
+    if (url.pathname === '/me/settings') {
+      if (request.method === 'PATCH') {
+        const body = await request.json() as Record<string, unknown>;
+        writes.push({ method: request.method, path: url.pathname, body });
+        profile = { ...profile, ...body };
+      }
+      return Response.json(profile);
+    }
     if (url.pathname === '/tags') return Response.json(['учёба', 'работа', 'семья']);
     if (url.pathname === '/stats/week')
       return weekResponse(entries, url.searchParams.get('end') ?? today);

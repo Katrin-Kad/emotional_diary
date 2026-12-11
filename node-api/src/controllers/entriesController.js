@@ -79,13 +79,15 @@ exports.confirmEntry = async (req, res) => {
     const dbClient = await db.connect();
     let finalEmotion;
     let advice = null;
+    let reactionEnabled = true;
     try {
       await dbClient.query('BEGIN');
       const { rows: [entry] } = await dbClient.query(
-        `SELECT status, confirm, emotion_nlp, emotion_final, CASE WHEN $3::boolean THEN e.text END AS care_text,
+        `SELECT e.status, e.confirm, e.emotion_nlp, e.emotion_final, CASE WHEN $3::boolean THEN e.text END AS care_text,
+                u.settings->>'response_mode' AS response_mode,
                 (SELECT t.name FROM entry_tags et JOIN tags t ON t.id = et.tag_id
                  WHERE et.entry_id = e.id ORDER BY t.id LIMIT 1) AS tag
-         FROM entries e WHERE e.id = $1 AND e.user_id = $2 FOR UPDATE`,
+         FROM entries e JOIN users u ON u.id = e.user_id WHERE e.id = $1 AND e.user_id = $2 FOR UPDATE OF e`,
         [entryId, req.user.id, careShown]
       );
       if (!entry) {
@@ -117,11 +119,13 @@ exports.confirmEntry = async (req, res) => {
           [entryId, req.user.id, finalEmotion, confirm]
         );
       }
-      if (confirm !== 'later') {
+      reactionEnabled = entry.response_mode !== 'off';
+      if (reactionEnabled && confirm !== 'later') {
         advice = await assignAdvice(dbClient, { userId: req.user.id, entryId, emotion: finalEmotion, tag: entry.tag });
       }
       await recordResponse(dbClient, {
         entryId, emotion: finalEmotion, confirm, tag: entry.tag, advice,
+        mode: entry.response_mode ?? 'full',
         careShown: careShown && hasDirectRisk(entry.care_text),
       });
       await dbClient.query('COMMIT');
@@ -132,7 +136,7 @@ exports.confirmEntry = async (req, res) => {
       dbClient.release();
     }
 
-    const reaction = confirm === 'later' ? null : definitions.find(({ name }) => name === finalEmotion);
+    const reaction = !reactionEnabled || confirm === 'later' ? null : definitions.find(({ name }) => name === finalEmotion);
     res.json({ empathy: reaction?.empathy ?? null, placeholder: reaction?.placeholder ?? null, advice });
   } catch {
     console.error('Failed to confirm diary entry');

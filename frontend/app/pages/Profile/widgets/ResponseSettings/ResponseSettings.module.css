@@ -1,0 +1,12 @@
+.choices { display: grid; gap: 10px; }
+.choices label > span { position: relative; padding-inline-start: 42px; }
+.choices label > span::before {
+  content: '';
+  position: absolute;
+  inset: 16px auto auto 15px;
+  width: 15px;
+  height: 15px;
+  border: 2px solid #bbc3d2;
+  border-radius: 50%;
+}
+.choices input:checked + span::before { border: 5px solid var(--accent); background: white; }

@@ -1,6 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
+import { profileApi } from '../../../frontend/app/shared/api/profile/profileApi';
 import { store } from '../../../frontend/app/shared/store';
 import { setSession } from '../../../frontend/app/shared/store/auth/authSlice';
 import { openPage, setupRouteTests } from './routeView';
@@ -40,6 +41,12 @@ test('opens the guest menu, closes it with Escape, and closes it after navigatio
 test('keeps the signed-in tabs on public pages and marks the active section', async () => {
   // После входа вкладки доступны и на публичной странице.
   store.dispatch(setSession({ timezone: 'Europe/Moscow' }));
+  await store.dispatch(profileApi.util.upsertQueryData('getSettings', undefined, {
+    response_mode: 'full',
+    reminders: { enabled: false },
+    gender: null,
+    maskedEmail: 's•••••@example.test',
+  }));
   await openPage('/articles/test-article');
 
   const tabBar = await screen.findByRole('navigation', { name: 'Вкладки' });

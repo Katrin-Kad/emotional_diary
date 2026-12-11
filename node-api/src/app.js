@@ -38,6 +38,7 @@ app.use(cookieParser());
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.use('/auth', require('./routes/auth'));
+app.use('/me', require('./routes/me'));
 app.use('/entries', require('./routes/entries'));
 app.use('/advice', require('./routes/advice'));
 app.use('/tags', require('./routes/tags'));
