@@ -7,8 +7,9 @@ import { resetTheme } from '../../shared/helpers/theme';
 import { setSession } from '../../shared/store/auth/authSlice';
 import { useAppDispatch } from '../../shared/store/hooks';
 import AccountSettings from './widgets/AccountSettings/AccountSettings';
+import DiaryExport from './widgets/DiaryExport/DiaryExport';
 import DeleteData from './widgets/DeleteData/DeleteData';
-import { Documents, ExportPreview, RemindersPreview, ResearchPreview } from './widgets/ProfileSections/ProfileSections';
+import { Documents, RemindersPreview, ResearchPreview } from './widgets/ProfileSections/ProfileSections';
 import ResponseSettings from './widgets/ResponseSettings/ResponseSettings';
 import styles from './widgets/Profile.module.css';
 
@@ -46,7 +47,7 @@ export default function Profile() {
         <div className={styles.grid}>
           <div className={styles.column}>
             <ResponseSettings mode={currentData.response_mode} />
-            <ExportPreview />
+            <DiaryExport />
             <div className={styles.reminders}><RemindersPreview /></div>
           </div>
           <div className={styles.column}>

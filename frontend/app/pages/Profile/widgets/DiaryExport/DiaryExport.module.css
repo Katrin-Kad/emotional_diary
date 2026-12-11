@@ -1,0 +1,21 @@
+.panel { padding: 24px; }
+.panel h2 { font-weight: 600; letter-spacing: -.01em; }
+.description.description { font-size: 13px; line-height: 1.45; }
+.period.period { padding: 7px 13px; font-size: 14px; white-space: nowrap; }
+.period[aria-pressed="false"] { color: #454B5E; }
+.formats.formats {
+  justify-self: start;
+  background: var(--panel);
+  padding: 4px;
+}
+.formats label span { padding: 8px 14px; color: var(--muted); font-size: 14px; font-weight: 500; }
+.formats label input:checked + span { background: var(--ui-accent); color: #fff; box-shadow: none; font-weight: 500; }
+.prepare { justify-self: start; }
+.jobs { display: grid; padding: 0; margin: 0; list-style: none; }
+.job { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.download { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.download a { color: var(--accent-deep); text-decoration: underline; }
+@media (max-width: 720px) {
+  .panel { padding: 18px; }
+  .prepare { justify-self: stretch; }
+}

@@ -14,6 +14,16 @@ export interface ProfileSettings {
   reminders: { enabled: boolean };
 }
 
+export type ExportPeriod = 'week' | 'month' | 'quarter' | 'all';
+export type ExportFormat = 'pdf' | 'csv';
+export interface DiaryExportJob {
+  id: string;
+  period: 'quarter' | 'all';
+  format: ExportFormat;
+  status: 'pending' | 'running' | 'ready' | 'failed';
+  expiresAt: string;
+}
+
 const settingsTag = [{ type: 'Settings' }] as const;
 
 export const profileApi = baseApi.injectEndpoints({
@@ -29,9 +39,13 @@ export const profileApi = baseApi.injectEndpoints({
     changePassword: builder.mutation<void, { currentPassword: string; newPassword: string }>({
       query: (body) => ({ url: '/me/password', method: 'PATCH', body }),
     }),
+    getDiaryExports: builder.query<DiaryExportJob[], void>({
+      query: () => '/me/export',
+      providesTags: ['DiaryExports'],
+    }),
     deleteEntries: builder.mutation<void, void>({
       query: () => ({ url: '/me/entries', method: 'DELETE' }),
-      invalidatesTags: (_result, error) => error ? [] : ['Entries', 'GoodJar'],
+      invalidatesTags: (_result, error) => error ? [] : ['Entries', 'GoodJar', 'DiaryExports'],
     }),
     deleteAccount: builder.mutation<void, { password: string }>({
       query: (body) => ({ url: '/me/account', method: 'DELETE', body }),
@@ -41,5 +55,5 @@ export const profileApi = baseApi.injectEndpoints({
 
 export const {
   useGetSettingsQuery, usePatchSettingsMutation, useChangePasswordMutation,
-  useDeleteEntriesMutation, useDeleteAccountMutation,
+  useGetDiaryExportsQuery, useDeleteEntriesMutation, useDeleteAccountMutation,
 } = profileApi;
