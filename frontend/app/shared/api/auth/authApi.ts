@@ -1,9 +1,11 @@
 import { baseApi } from '../baseApi';
+import type { Gender } from '../profile/profileApi';
 import type { EntriesPage } from '../entries/entriesApi';
 
 export interface RegisterRequest {
   email: string;
   password: string;
+  gender?: Gender;
   timezone?: string;
 }
 

@@ -1,7 +1,12 @@
 import { baseApi } from '../baseApi';
 
 export type ResponseMode = 'full' | 'calm' | 'off';
-export type Gender = 'Мужской' | 'Женский' | 'Другой' | null;
+export const genderOptions = ['Мужской', 'Женский', 'Другой'] as const;
+export type Gender = (typeof genderOptions)[number] | null;
+
+export function parseGender(value: string): Gender {
+  return genderOptions.find((gender) => gender === value) ?? null;
+}
 export interface ProfileSettings {
   response_mode: ResponseMode;
   gender: Gender;

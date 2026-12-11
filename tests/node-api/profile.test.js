@@ -33,6 +33,24 @@ test('profile settings and account operations are restricted to the owner', {
     });
   });
 
+  await t.test('registration saves the selected form of address', async () => {
+    // Пол сохраняется при регистрации, а ранее поддержанные запросы без поля остаются допустимыми.
+    const { body: registered } = await api.post('/auth/register').send({
+      email: 'registration@example.test',
+      password: previousPassword,
+      gender: 'Мужской',
+    }).expect(201);
+
+    const { body: settings } = await authenticated('get', '/me/settings', registered.id).expect(200);
+    assert.equal(settings.gender, 'Мужской');
+
+    await api.post('/auth/register').send({
+      email: 'invalid-gender@example.test',
+      password: previousPassword,
+      gender: 'invalid',
+    }).expect(400);
+  });
+
   await t.test('partial profile updates preserve unrelated settings and ignore invalid values', async () => {
     // Новый режим, напоминания и обращение сохраняются независимо.
     await authenticated('patch', '/me/settings').send({ response_mode: 'off' }).expect(200);

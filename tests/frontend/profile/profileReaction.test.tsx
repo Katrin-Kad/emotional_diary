@@ -56,3 +56,23 @@ test('the disabled response mode still asks about emotion and saves the answer',
   expect(writes).toContainEqual({ method: 'PATCH', path: '/entries/8/confirm', body: { confirm: 'yes', emotion: 'грусть' } });
   expect(document.querySelector('[data-dialog-step]')).toBeNull();
 });
+
+test('gender is displayed as an account row and changes only after saving', async () => {
+  // Редкое изменение открывает компактный селект и отправляет выбранный вариант по кнопке сохранения.
+  const writes = installApi();
+  const user = userEvent.setup();
+  await openPage('/profile');
+
+  const edit = await screen.findByRole('button', { name: 'Сменить пол' });
+  expect(screen.queryByRole('combobox')).toBeNull();
+
+  await user.click(edit);
+  await user.selectOptions(screen.getByRole('combobox', { name: 'Пол для обращения призрака' }), 'Женский');
+  expect(writes).toEqual([]);
+
+  await user.click(screen.getByRole('button', { name: 'Сохранить' }));
+
+  await waitFor(() => expect(screen.queryByRole('combobox')).toBeNull());
+  expect(await screen.findByText('Женский')).toBeTruthy();
+  expect(writes).toEqual([{ method: 'PATCH', path: '/me/settings', body: { gender: 'Женский' } }]);
+});

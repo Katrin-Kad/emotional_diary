@@ -7,3 +7,4 @@ export { Segmented } from './Segmented/Segmented';
 export { Toggle } from './Toggle/Toggle';
 export { RadioCard } from './RadioCard/RadioCard';
 export { Bubble } from './Bubble/Bubble';
+export { Select } from './Select/Select';

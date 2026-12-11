@@ -1,9 +1,9 @@
 const bcrypt = require('bcrypt');
 const db = require('../db');
+const { genders } = require('../config/profile');
 const { TOKEN_COOKIE_OPTIONS } = require('./authController');
 
 const modes = ['full', 'calm', 'off'];
-const genders = [null, 'Мужской', 'Женский', 'Другой'];
 const fields = ['response_mode', 'reminders', 'gender'];
 
 function profile({ email, gender, settings }) {

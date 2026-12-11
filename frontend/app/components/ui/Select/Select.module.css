@@ -1,0 +1,35 @@
+.select { position: relative; display: block; }
+
+.select .control {
+  -webkit-appearance: none;
+  appearance: none;
+  display: block;
+  min-height: 44px;
+  width: 100%;
+  padding: 10px 40px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-field);
+  background-color: var(--bg);
+  color: inherit;
+  font: inherit;
+  background-image: none;
+  cursor: pointer;
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--accent-deep);
+  outline-offset: 2px;
+}
+
+.select .control:disabled { opacity: 0.6; cursor: default; }
+
+.chevron {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.control:disabled + .chevron { opacity: 0.6; }

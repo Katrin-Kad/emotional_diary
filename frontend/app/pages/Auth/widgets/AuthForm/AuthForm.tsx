@@ -2,7 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useLoginMutation, useRegisterMutation } from '../../../../shared/api/auth/authApi';
 import { getApiErrorMessage } from '../../../../shared/helpers/errors';
-import { Button } from '../../../../components/ui';
+import { genderOptions, parseGender, type Gender } from '../../../../shared/api/profile/profileApi';
+import { Button, Select } from '../../../../components/ui';
 import styles from './AuthForm.module.css';
 
 interface AuthFormProps {
@@ -17,6 +18,7 @@ export default function AuthForm({ isSignup, next, nextSearch }: AuthFormProps) 
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [gender, setGender] = useState<Gender>(null);
   const [error, setError] = useState('');
 
   const loading = loggingIn || registering;
@@ -29,7 +31,7 @@ export default function AuthForm({ isSignup, next, nextSearch }: AuthFormProps) 
       if (!isSignup) {
         await login({ email, password, timezone }).unwrap();
       } else {
-        await register({ email, password, timezone }).unwrap();
+        await register({ email, password, gender, timezone }).unwrap();
       }
       // Reload so the new session and A/B cookie are read before showing the diary.
       window.location.replace(next ?? '/diary');
@@ -65,6 +67,16 @@ export default function AuthForm({ isSignup, next, nextSearch }: AuthFormProps) 
           minLength={6}
         />
       </div>
+
+      {isSignup && (
+        <label>
+          Пол для обращения призрака
+          <Select value={gender ?? ''} onChange={(event) => setGender(parseGender(event.target.value))}>
+            <option value="">Не указан</option>
+            {genderOptions.map((value) => <option key={value}>{value}</option>)}
+          </Select>
+        </label>
+      )}
 
       {error && <p className="error">{error}</p>}
 

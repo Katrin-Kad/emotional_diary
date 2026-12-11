@@ -1,6 +1,7 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../db');
+const { genders } = require('../config/profile');
 
 const TOKEN_COOKIE_OPTIONS = {
   httpOnly: true,
@@ -32,8 +33,9 @@ function getBrowserTimezone(value) {
 }
 
 exports.register = async (req, res) => {
-  const { email, password, timezone } = req.body;
+  const { email, password, timezone, gender = null } = req.body ?? {};
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
+  if (!genders.includes(gender)) return res.status(400).json({ error: 'Недопустимый вариант обращения' });
 
   try {
     const existing = await db.query('SELECT id FROM users WHERE email = $1', [email]);
@@ -41,10 +43,10 @@ exports.register = async (req, res) => {
 
     const password_hash = await bcrypt.hash(password, 10);
     const result = await db.query(
-      `INSERT INTO users (email, password_hash, timezone)
-       VALUES ($1, $2, COALESCE((SELECT name FROM pg_timezone_names WHERE name = $3), 'Europe/Moscow'))
+      `INSERT INTO users (email, password_hash, timezone, gender)
+       VALUES ($1, $2, COALESCE((SELECT name FROM pg_timezone_names WHERE name = $3), 'Europe/Moscow'), $4)
        RETURNING id, email`,
-      [email, password_hash, getBrowserTimezone(timezone)]
+      [email, password_hash, getBrowserTimezone(timezone), gender]
     );
     const user = result.rows[0];
 

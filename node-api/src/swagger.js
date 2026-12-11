@@ -114,7 +114,7 @@ const options = {
         post: {
           tags: ['Auth'],
           summary: 'Register new user',
-          requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['email','password'], properties: { email: { type: 'string' }, password: { type: 'string' } } } } } },
+          requestBody: { content: { 'application/json': { schema: { type: 'object', required: ['email','password'], properties: { email: { type: 'string' }, password: { type: 'string' }, gender: { type: 'string', nullable: true, enum: ['Мужской', 'Женский', 'Другой', null] } } } } } },
           responses: { 201: { description: 'User created' }, 409: { description: 'Email exists' } },
         },
       },
