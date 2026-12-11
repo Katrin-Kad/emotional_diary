@@ -7,6 +7,7 @@ export interface GhostSpriteProps {
   size: number;
   state: 'idle' | 'think' | 'react' | 'breath';
   emotion?: Emotion;
+  still?: boolean;
 }
 
 const reactionMovement: Partial<Record<Emotion, string>> = {
@@ -14,11 +15,11 @@ const reactionMovement: Partial<Record<Emotion, string>> = {
   отвращение: styles.shake,
 };
 
-export default function GhostSprite({ size, state, emotion }: GhostSpriteProps) {
+export default function GhostSprite({ size, state, emotion, still = false }: GhostSpriteProps) {
   const reaction = state === 'react' ? emotion : undefined;
   const poster = ghostSource(reaction, false);
-  const animated = state === 'idle' || state === 'react' ? ghostSource(reaction, true) : poster;
-  const movement = reaction ? reactionMovement[reaction] : styles[state];
+  const animated = !still && (state === 'idle' || state === 'react') ? ghostSource(reaction, true) : poster;
+  const movement = still ? undefined : reaction ? reactionMovement[reaction] : styles[state];
 
   return (
     <div

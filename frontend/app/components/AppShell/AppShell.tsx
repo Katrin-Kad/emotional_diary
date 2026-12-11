@@ -9,7 +9,7 @@ import styles from './AppShell.module.css';
 export default function AppShell() {
   const authed = useAppSelector((state) => state.auth.authed) === true;
   const { pathname } = useLocation();
-  const wideContent = pathname === '/diary' || pathname === '/analytics';
+  const wideContent = ['/diary', '/analytics', '/profile'].includes(pathname);
   const memberContent = wideContent ? `${styles.memberContent} ${styles.wideMemberContent}` : styles.memberContent;
 
   return (

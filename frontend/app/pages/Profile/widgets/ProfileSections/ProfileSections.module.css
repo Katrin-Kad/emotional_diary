@@ -1,0 +1,3 @@
+.documents a { display: flex; align-items: center; gap: 8px; color: var(--fg); font-size: 14px; text-decoration: none; }
+.documents a:hover, .documents a:focus-visible { color: var(--accent-deep); text-decoration: underline; }
+.documents svg { flex: 0 0 auto; color: var(--muted); }

@@ -1,0 +1,21 @@
+const router = require('express').Router();
+const { rateLimit } = require('express-rate-limit');
+const auth = require('../middleware/auth');
+const me = require('../controllers/meController');
+
+const passwordAttempts = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  message: { error: 'Слишком много запросов. Попробуй позже.' },
+});
+
+router.use(auth);
+router.get('/settings', me.getSettings);
+router.patch('/settings', me.patchSettings);
+router.patch('/password', passwordAttempts, me.changePassword);
+router.delete('/entries', me.deleteEntries);
+router.delete('/account', passwordAttempts, me.deleteAccount);
+
+module.exports = router;

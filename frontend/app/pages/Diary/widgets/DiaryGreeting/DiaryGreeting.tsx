@@ -51,7 +51,7 @@ export default function DiaryGreeting({ now, timezone, flow }: {
       )}
       <section className={styles.greeting} data-dialog={step} aria-label="Призрак" ref={greetingElement}>
         <div className={styles.greetingGhost}>
-          <Ghost size={116} state={ghostState} emotion={reaction?.emotion} reactionId={effect?.startedAt} />
+          <Ghost size={116} state={ghostState} emotion={reaction?.emotion} reactionId={effect?.startedAt} still={flow.mode !== 'full'} />
         </div>
         {dialog ? (
           <GhostDialog dialog={dialog} send={flow.send} showPicker={flow.showPicker} back={flow.back}

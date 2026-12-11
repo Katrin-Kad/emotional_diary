@@ -32,7 +32,7 @@ function getBrowserTimezone(value) {
 }
 
 exports.register = async (req, res) => {
-  const { email, password, name, gender, timezone } = req.body;
+  const { email, password, timezone } = req.body;
   if (!email || !password) return res.status(400).json({ error: 'Email and password required' });
 
   try {
@@ -41,10 +41,10 @@ exports.register = async (req, res) => {
 
     const password_hash = await bcrypt.hash(password, 10);
     const result = await db.query(
-      `INSERT INTO users (email, password_hash, name, gender, timezone)
-       VALUES ($1, $2, $3, $4, COALESCE((SELECT name FROM pg_timezone_names WHERE name = $5), 'Europe/Moscow'))
-       RETURNING id, email, name, gender`,
-      [email, password_hash, name || null, gender || null, getBrowserTimezone(timezone)]
+      `INSERT INTO users (email, password_hash, timezone)
+       VALUES ($1, $2, COALESCE((SELECT name FROM pg_timezone_names WHERE name = $3), 'Europe/Moscow'))
+       RETURNING id, email`,
+      [email, password_hash, getBrowserTimezone(timezone)]
     );
     const user = result.rows[0];
 
@@ -82,7 +82,7 @@ exports.login = async (req, res) => {
 
     setSessionCookie(res, user);
     res.cookie('ab', user.ab_variant, AB_COOKIE_OPTIONS);
-    res.json({ message: 'Logged in', name: user.name });
+    res.json({ message: 'Logged in' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Server error' });
@@ -93,3 +93,5 @@ exports.logout = (req, res) => {
   res.clearCookie('token', TOKEN_COOKIE_OPTIONS);
   res.json({ message: 'Logged out' });
 };
+
+exports.TOKEN_COOKIE_OPTIONS = TOKEN_COOKIE_OPTIONS;
