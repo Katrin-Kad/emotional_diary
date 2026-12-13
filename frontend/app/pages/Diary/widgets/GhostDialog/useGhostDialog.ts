@@ -41,7 +41,7 @@ export function useGhostDialog(onCompleted: () => void, mode: ResponseMode) {
   const prompt = dialog && (dialog.step === 'ask' || dialog.step === 'low' || dialog.step === 'pick') ? dialog : null;
 
   async function submit(draft: CreateEntryRequest) {
-    if (waiting || requestInFlight.current) return;
+    if (waiting || requestInFlight.current) return false;
     requestInFlight.current = true;
     tag.current = draft.tag;
     setError('');
@@ -49,9 +49,11 @@ export function useGhostDialog(onCompleted: () => void, mode: ResponseMode) {
     try {
       const entry = await createEntry(draft).unwrap();
       setDialog(entry.alarm ? { step: 'care', text: draft.text, entry } : makePrompt(entry, draft.text));
+      return true;
     } catch (failure) {
       setDialog(null);
       setError(getApiErrorMessage(failure));
+      return false;
     } finally {
       requestInFlight.current = false;
     }

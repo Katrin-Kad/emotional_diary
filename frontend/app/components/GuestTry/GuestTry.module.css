@@ -1,0 +1,30 @@
+.section { scroll-margin-block-start: 20px; }
+.card.card { padding: 26px; }
+.form, .result.result { display: grid; gap: 14px; }
+.heading { display: grid; gap: 4px; }
+.heading h2 { font-size: 21px; font-weight: 600; line-height: 1.25; }
+.heading p, .privacy, .emotion p, .keep p { color: var(--muted); font-size: 13px; }
+.text.text {
+  min-height: 99px;
+  padding: 13px 15px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-field);
+  background: #f8f9fb;
+  color: var(--fg);
+  font: inherit;
+}
+.text:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.action { justify-self: start; }
+.form > div:empty { display: none; }
+.result.result { padding: 18px; }
+.resultRow, .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.emotion { display: grid; gap: 5px; justify-items: start; }
+.keep { padding-top: 12px; border-top: 1px solid var(--line); }
+.privacy { display: flex; align-items: flex-start; gap: 7px; }
+.privacy svg { flex: none; margin-top: 2px; }
+
+@media (max-width: 720px) {
+  .card.card { padding: 20px 18px; }
+  .heading h2 { font-size: 18px; }
+  .action { justify-self: stretch; }
+}

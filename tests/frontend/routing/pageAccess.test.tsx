@@ -28,7 +28,7 @@ test('keeps the home page public and shows a Russian 404 for an unknown address'
   expect(await screen.findByRole('heading', { name: 'Страница не найдена' })).toBeTruthy();
   expect(screen.getByText('Ошибка 404')).toBeTruthy();
   await userEvent.click(screen.getByRole('link', { name: 'На главную' }));
-  expect(await screen.findByRole('heading', { name: 'Дневник эмоций' })).toBeTruthy();
+  expect(await screen.findByRole('heading', { name: 'Пойми, что ты чувствуешь' })).toBeTruthy();
 });
 
 test('does not register the component gallery outside development', async () => {

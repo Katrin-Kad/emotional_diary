@@ -36,6 +36,7 @@ const HISTORY_PAGE_SIZE = 20;
 export interface CreateEntryRequest {
   text: string;
   tag: string | null;
+  guestDraftId?: string;
 }
 
 type HelpContact = { label: string; number: string; href: string };

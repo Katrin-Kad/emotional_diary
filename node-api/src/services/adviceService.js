@@ -20,6 +20,12 @@ async function loadCandidates(emotion, tag) {
   }
 }
 
+async function previewAdvice(emotion) {
+  const candidates = await loadCandidates(emotion, null).catch(() => []);
+  return candidates.reduce((choice, candidate) =>
+    choice === null || candidate.id < choice.id ? candidate : choice, null)?.text ?? null;
+}
+
 async function assignAdvice(client, { userId, entryId, emotion, tag }) {
   const values = [userId, entryId, emotion];
   const { rows: [existing] } = await client.query(
@@ -77,4 +83,4 @@ const ENTRY_ADVICE = `(
     AND e.confirm IN ('yes', 'own')
 ) AS advice`;
 
-module.exports = { assignAdvice, ENTRY_ADVICE };
+module.exports = { assignAdvice, ENTRY_ADVICE, previewAdvice };

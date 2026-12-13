@@ -21,7 +21,7 @@ export default function Diary() {
       <div className={styles.form}>
         <NewEntryForm time={displayTime(diary.now, timezone)} placeholder={diary.placeholder}
           draft={diary.draft} waiting={dialogFlow.waiting} error={dialogFlow.error}
-          onDraftChange={diary.setDraft} onSubmit={dialogFlow.submit} />
+          onDraftChange={diary.setDraft} onSubmit={diary.submitDraft} />
       </div>
       <div className={styles.entries}>
         <EntriesList key={selectedDate} date={selectedDate} today={today} timezone={timezone} locked={dialogFlow.waiting} />

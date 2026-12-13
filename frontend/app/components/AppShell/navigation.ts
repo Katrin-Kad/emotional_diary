@@ -10,7 +10,7 @@ export const memberTabs = [
 
 export const guestTabs = [
   { to: '/articles', label: 'Статьи', Icon: IconFileText },
-  { to: '/', label: 'Как это работает', Icon: IconBook2 },
+  { to: '/#how', label: 'Как это работает', Icon: IconBook2 },
   { to: '/psy', label: 'Для психологов', Icon: IconUser },
 ];
 
