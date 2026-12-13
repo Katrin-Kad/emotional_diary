@@ -15,13 +15,53 @@ function parseEntryId(id) {
   return /^[1-9]\d*$/.test(id) && number <= 2_147_483_647 ? number : null;
 }
 
+function sendEntryPrompt(res, entry) {
+  const { id, text, guess, confidence, top3 } = entry;
+  const alarm = hasDirectRisk(text);
+  return res.status(201).json({
+    id,
+    guess,
+    confidence,
+    top3,
+    alarm,
+    ...(alarm ? { help } : {}),
+    needsChoice: !guess || (confidence !== null && confidence < CONFIDENCE_THRESHOLD),
+  });
+}
+
+async function findGuestImport(userId, draftId) {
+  const { rows: [entry] } = await db.query(
+    'SELECT id, text, emotion_nlp AS guess, confidence, scores FROM entries WHERE user_id = $1 AND guest_draft_id = $2',
+    [userId, draftId],
+  );
+  return entry;
+}
+
+function replayGuestImport(res, entry, text) {
+  if (entry.text !== text) return res.status(409).json({ error: 'Draft already created' });
+  const top3 = Object.entries(entry.scores ?? {})
+    .sort(([, first], [, second]) => second - first)
+    .slice(0, 3)
+    .map(([emotion, score]) => ({ emotion, score }));
+  return sendEntryPrompt(res, { ...entry, top3 });
+}
+
 exports.createEntry = async (req, res) => {
-  const { text, tag = null, tags } = req.body;
+  const { text, tag = null, tags, guestDraftId } = req.body;
   if (tags !== undefined || (tag !== null && (typeof tag !== 'string' || !tag.trim()))) {
     return res.status(400).json({ error: 'Use a single tag' });
   }
+  if (guestDraftId !== undefined && (typeof guestDraftId !== 'string'
+    || !/^[a-f0-9]{32}$/i.test(guestDraftId) || tag !== null)) {
+    return res.status(400).json({ error: 'Invalid guest draft' });
+  }
 
   try {
+    if (guestDraftId) {
+      const existing = await findGuestImport(req.user.id, guestDraftId);
+      if (existing) return replayGuestImport(res, existing, text);
+    }
+
     const analysis = await nlpService.analyzeEmotion(text).catch(() => null);
     const guess = (await emotions).find(({ name }) => name === analysis?.emotion)?.name ?? null;
     const confidence = guess && Number.isFinite(analysis.score) && analysis.score >= 0 && analysis.score <= 1
@@ -34,32 +74,29 @@ exports.createEntry = async (req, res) => {
       `WITH selected_tag AS (
          SELECT id FROM tags WHERE name = $6
        ), new_entry AS (
-         INSERT INTO entries (user_id, text, emotion_nlp, confidence, scores, status)
-         SELECT $1, $2, $3, $4, $5, 'pending'
+         INSERT INTO entries (user_id, text, emotion_nlp, confidence, scores, status, guest_draft_id)
+         SELECT $1, $2, $3, $4, $5, 'pending', $7
          WHERE $6::text IS NULL OR EXISTS (SELECT 1 FROM selected_tag)
+         ON CONFLICT (user_id, guest_draft_id) DO NOTHING
          RETURNING id
        ), linked_tag AS (
          INSERT INTO entry_tags (entry_id, tag_id)
          SELECT new_entry.id, selected_tag.id FROM new_entry CROSS JOIN selected_tag
        )
        SELECT id FROM new_entry`,
-      [req.user.id, text, guess, confidence, scores, tag]
+      [req.user.id, text, guess, confidence, scores, tag, guestDraftId ?? null]
     );
-    if (!entry) return res.status(400).json({ error: 'Unknown tag' });
+    if (entry) return sendEntryPrompt(res, { id: entry.id, text, guess, confidence, top3 });
 
-    const alarm = hasDirectRisk(text);
-    res.status(201).json({
-      id: entry.id,
-      guess,
-      confidence,
-      top3,
-      alarm,
-      ...(alarm ? { help } : {}),
-      needsChoice: !guess || (confidence !== null && confidence < CONFIDENCE_THRESHOLD),
-    });
+    // A competing import committed while the NLP request was running.
+    if (guestDraftId) {
+      const existing = await findGuestImport(req.user.id, guestDraftId);
+      if (existing) return replayGuestImport(res, existing, text);
+    }
+    return res.status(400).json({ error: 'Unknown tag' });
   } catch {
     console.error('Failed to create diary entry');
-    res.status(500).json({ error: 'Server error' });
+    return res.status(500).json({ error: 'Server error' });
   }
 };
 

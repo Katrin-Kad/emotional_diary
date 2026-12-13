@@ -1,9 +1,10 @@
-import { useEffect, useState } from 'react';
-import { useOutlet } from 'react-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useLocation, useOutlet } from 'react-router';
 import { preloadGhostPosters } from '../../../components/Ghost/ghostAssets';
 import { useGetEntriesQuery, type CreateEntryRequest } from '../../../shared/api/entries/entriesApi';
 import { useGetSettingsQuery } from '../../../shared/api/profile/profileApi';
 import { localDate } from '../../../shared/helpers/date';
+import { clearGuestDraft, readGuestDraft } from '../../../shared/helpers/guestDraft';
 import { getEmotion } from '../../../shared/helpers/emotions';
 import { useAppSelector } from '../../../shared/store/hooks';
 import { useGhostDialog } from './GhostDialog/useGhostDialog';
@@ -14,6 +15,8 @@ export interface DiaryNavigationContext {
 }
 
 export function useDiary() {
+  const { pathname, search } = useLocation();
+  const restored = useRef<ReturnType<typeof readGuestDraft>>(null);
   const timezone = useAppSelector((state) => state.auth.timezone);
   const [now, setNow] = useState(() => new Date());
   const today = localDate(timezone, now);
@@ -30,7 +33,32 @@ export function useDiary() {
     setDate(undefined);
     setWeekEnd(undefined);
   }, settings?.response_mode ?? 'off');
-  const { dialog, close, waiting } = dialogFlow;
+  const { dialog, close, waiting, submit } = dialogFlow;
+
+  const finishGuestImport = useCallback((id: string) => {
+    clearGuestDraft(id);
+    if (restored.current?.id === id) restored.current = null;
+  }, []);
+
+  async function submitDraft(entry: CreateEntryRequest) {
+    const pending = restored.current;
+    const retry = pending && entry.tag === null && pending.text.trim() === entry.text.trim();
+    const request = retry ? { text: pending.text, tag: null, guestDraftId: pending.id } : entry;
+    if (await submit(request) && pending) finishGuestImport(pending.id);
+  }
+
+  useEffect(() => {
+    if (hasChild || pathname !== '/diary' || new URLSearchParams(search).get('from') !== 'try' || restored.current) return;
+    const pending = readGuestDraft();
+    if (!pending) return;
+    restored.current = pending;
+    const entry = { text: pending.text, tag: null };
+    setDraft(entry);
+    void submit({ ...entry, guestDraftId: pending.id }).then((created) => {
+      if (created) finishGuestImport(pending.id);
+    });
+  }, [finishGuestImport, hasChild, pathname, search, submit]);
+
   const lastEmotion = latest?.data[0]?.emotion;
   const savedPlaceholder = lastEmotion ? getEmotion(lastEmotion).placeholder : undefined;
   const placeholder = dialog?.step === 'react' ? dialog.placeholder : savedPlaceholder;
@@ -48,6 +76,6 @@ export function useDiary() {
 
   return {
     now, today, timezone, outlet, dialogFlow, placeholder,
-    draft, setDraft, selectedDate: date ?? today, setDate, weekEnd: weekEnd ?? today, setWeekEnd,
+    draft, setDraft, submitDraft, selectedDate: date ?? today, setDate, weekEnd: weekEnd ?? today, setWeekEnd,
   };
 }
