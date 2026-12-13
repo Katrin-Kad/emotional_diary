@@ -73,6 +73,9 @@ services:
       NEO4J_PASSWORD: ${NEO4J_PASSWORD}
       COOKIE_SECURE: "${COOKIE_SECURE:-true}"
       TRUST_PROXY: "1"
+      VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
     expose:
       - "3000"
     depends_on:

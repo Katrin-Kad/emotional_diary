@@ -99,6 +99,7 @@ test(
       '006_saved_good_entries',
       '007_profile_settings',
       '008_diary_exports',
+      '009_push_subscriptions',
     ]);
 
     process.env.DATABASE_URL = connectionString;

@@ -2,6 +2,7 @@ const router = require('express').Router();
 const { rateLimit } = require('express-rate-limit');
 const auth = require('../middleware/auth');
 const me = require('../controllers/meController');
+const reminders = require('../controllers/remindersController');
 const diaryExports = require('../controllers/diaryExportsController');
 
 const passwordAttempts = rateLimit({
@@ -16,6 +17,10 @@ router.use(auth);
 router.post('/export', diaryExports.create);
 router.get('/export', diaryExports.list);
 router.get('/export/:id', diaryExports.download);
+router.get('/reminders', reminders.config);
+router.post('/reminders/status', reminders.status);
+router.put('/reminders', reminders.save);
+router.delete('/reminders', reminders.remove);
 router.get('/settings', me.getSettings);
 router.patch('/settings', me.patchSettings);
 router.patch('/password', passwordAttempts, me.changePassword);
