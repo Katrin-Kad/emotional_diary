@@ -90,7 +90,7 @@ export default function LandingContent() {
         </div>
       </section>
 
-      <section className={styles.section}>
+      <section className={`${styles.section} ${styles.articles}`}>
         <div className={styles.sectionHeader}>
           <h2>Статьи об эмоциях</h2>
           <Link to="/articles">Все статьи <IconArrowRight size={16} aria-hidden="true" /></Link>
@@ -103,8 +103,10 @@ export default function LandingContent() {
                 <div className={styles.thumbnail} style={{ '--art-color': color, '--art-ink': ink } as CSSProperties}>
                   <span>{category}</span>
                 </div>
-                <h3>{title}</h3>
-                <p><IconClock size={15} aria-hidden="true" />{minutes} мин</p>
+                <div className={styles.articleDetails}>
+                  <h3>{title}</h3>
+                  <p><IconClock size={15} aria-hidden="true" />{minutes} мин</p>
+                </div>
               </Card>
             );
           })}
