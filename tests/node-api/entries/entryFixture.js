@@ -57,6 +57,7 @@ async function createEntryFixture(t) {
     '006_saved_good_entries',
     '007_profile_settings',
     '008_diary_exports',
+    '009_push_subscriptions',
   ]);
 
   const scores = {

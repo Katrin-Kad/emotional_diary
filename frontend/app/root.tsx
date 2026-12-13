@@ -22,6 +22,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <meta charSet="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <title>Аффекта</title>
+        <link rel="manifest" href="/manifest.webmanifest" />
         <link rel="icon" type="image/png" sizes="32x32" href="/ghost-32.png" />
         <link rel="apple-touch-icon" sizes="180x180" href="/ghost-180.png" />
         <Meta />

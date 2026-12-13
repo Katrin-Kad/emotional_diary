@@ -4,15 +4,6 @@ import { Card } from '../../../../components/ui';
 import styles from '../Profile.module.css';
 import layout from './ProfileSections.module.css';
 
-export function RemindersPreview() {
-  return (
-    <Card className={styles.panel}>
-      <h2>Напоминания</h2>
-      <p className={styles.muted}>Напоминания в браузере пока недоступны.</p>
-    </Card>
-  );
-}
-
 export function ResearchPreview() {
   return (
     <Card className={styles.panel}>
