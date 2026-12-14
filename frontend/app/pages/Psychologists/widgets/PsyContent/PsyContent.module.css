@@ -1,0 +1,44 @@
+.page { width: min(100% - 64px, 1152px); margin-inline: auto; padding-bottom: 16px; }
+.hero {
+  display: grid;
+  grid-template: "lead preview" auto "how how" auto / minmax(0, 1.1fr) minmax(0, .9fr);
+  align-items: center;
+  column-gap: 40px;
+  row-gap: 64px;
+  padding-top: 48px;
+}
+.art { grid-area: preview; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.preview.preview { width: min(100%, 300px); padding: 12px; overflow: hidden; transform: rotate(2deg); }
+.preview img { display: block; width: 100%; height: auto; }
+.intro { grid-area: lead; display: grid; justify-items: start; gap: 20px; }
+.intro h1 { font-size: clamp(36px, 4.38vw, 56px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
+.kicker { padding: 5px 11px; border-radius: var(--r-pill); background: var(--panel); font-size: 13px; }
+.description { max-width: 560px; font-size: 19px; line-height: 1.45; color: var(--muted); }
+.intro a { padding: 15px 26px; font-size: 16px; }
+
+.how { grid-area: how; display: grid; gap: 20px; }
+.how h2 { font-size: 30px; font-weight: 700; line-height: 1.15; letter-spacing: -.025em; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; list-style: none; }
+.step.step { display: grid; align-content: start; gap: 10px; height: 100%; padding: 22px; }
+.number { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.step h3, .privacy h2 { font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.step p, .privacy p { color: var(--muted); font-size: 15px; line-height: 1.45; }
+.privacy.privacy { display: flex; align-items: center; gap: 24px; padding: 28px 32px; margin-top: 40px; }
+.privacy p { margin-top: 6px; }
+.shield { flex: none; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 16px; background: var(--accent-soft); color: var(--accent); }
+
+@media (max-width: 1000px) {
+  .hero { grid-template-columns: minmax(0, 1fr) minmax(230px, .7fr); }
+  .illustration { display: none; }
+}
+@media (max-width: 720px) {
+  .page { width: calc(100% - 32px); padding-bottom: 0; }
+  .hero { grid-template: "lead" "how" "preview" / minmax(0, 1fr); row-gap: 24px; padding-top: 18px; }
+  .intro h1 { font-size: 32px; line-height: 1.15; letter-spacing: -.025em; }
+  .intro a { justify-self: stretch; text-align: center; }
+  .description { font-size: 16px; }
+  .steps { grid-template-columns: 1fr; }
+  .how h2 { font-size: 26px; }
+  .preview.preview { width: 100%; transform: none; }
+  .privacy.privacy { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; margin-top: 24px; }
+}

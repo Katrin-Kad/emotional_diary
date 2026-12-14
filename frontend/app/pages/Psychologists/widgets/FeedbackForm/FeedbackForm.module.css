@@ -1,0 +1,18 @@
+.section { max-width: 620px; margin-top: 40px; }
+.card.card { display: grid; gap: 14px; padding: 28px; }
+.card h2 { font-size: 19px; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.card p { font-size: 13px; line-height: 1.45; color: var(--muted); }
+.form { display: grid; gap: 10px; }
+.form fieldset { display: grid; gap: 12px; min-width: 0; border: 0; }
+.form input:not([type='checkbox']), .form textarea { background: #f8f9fb; }
+.form textarea { min-height: 114px; }
+.consent { display: flex; align-items: flex-start; gap: 8px; margin: 0; color: var(--muted); font-size: 13px; }
+.consent input { margin-top: 3px; accent-color: var(--accent); }
+.consent a { color: var(--accent-deep); text-decoration: underline; }
+.send { justify-self: start; }
+
+@media (max-width: 720px) {
+  .section { margin-top: 24px; }
+  .card.card { padding: 20px; }
+  .send { justify-self: stretch; }
+}
