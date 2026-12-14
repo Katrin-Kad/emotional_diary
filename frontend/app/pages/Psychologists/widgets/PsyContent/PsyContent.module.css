@@ -8,8 +8,8 @@
   padding-top: 48px;
 }
 .art { grid-area: preview; display: flex; justify-content: space-between; align-items: center; gap: 16px; }
-.preview.preview { width: min(100%, 300px); padding: 8px; overflow: hidden; transform: rotate(2deg); }
-.preview img { display: block; width: 100%; aspect-ratio: 1.15; object-fit: cover; object-position: top; border-radius: 12px; }
+.preview.preview { width: min(100%, 300px); padding: 12px; overflow: hidden; transform: rotate(2deg); }
+.preview img { display: block; width: 100%; height: auto; }
 .intro { grid-area: lead; display: grid; justify-items: start; gap: 20px; }
 .intro h1 { font-size: clamp(36px, 4.38vw, 56px); font-weight: 700; line-height: 1.08; letter-spacing: -.035em; text-wrap: balance; }
 .kicker { padding: 5px 11px; border-radius: var(--r-pill); background: var(--panel); font-size: 13px; }
@@ -40,6 +40,5 @@
   .steps { grid-template-columns: 1fr; }
   .how h2 { font-size: 26px; }
   .preview.preview { width: 100%; transform: none; }
-  .preview img { aspect-ratio: 1.35; }
   .privacy.privacy { flex-direction: column; align-items: flex-start; gap: 12px; padding: 20px; margin-top: 24px; }
 }

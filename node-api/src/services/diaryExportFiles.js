@@ -26,8 +26,8 @@ async function exportEntries(userId, period, requestedAt) {
      LEFT JOIN LATERAL (
        SELECT e.id, to_char(e.created_at AT TIME ZONE selected.timezone, 'DD.MM.YYYY') AS date,
               to_char(e.created_at AT TIME ZONE selected.timezone, 'HH24:MI') AS time,
-              (SELECT string_agg(t.name, ', ' ORDER BY t.name)
-               FROM entry_tags et JOIN tags t ON t.id = et.tag_id WHERE et.entry_id = e.id) AS tag,
+              (SELECT array_agg(t.name ORDER BY t.name)
+               FROM entry_tags et JOIN tags t ON t.id = et.tag_id WHERE et.entry_id = e.id) AS tags,
               e.emotion_final, e.text, e.recommendation, ${ENTRY_ADVICE}, e.created_at
        FROM entries e
        WHERE e.user_id = $1 AND e.status = 'done' AND e.created_at <= $3::timestamptz
@@ -40,6 +40,7 @@ async function exportEntries(userId, period, requestedAt) {
   const { EMOTIONS } = await emotions;
   const entries = rows.filter((row) => row.id !== null).map((row) => ({
     ...row,
+    tag: row.tags?.join(', ') ?? '',
     emotion: EMOTIONS.find(({ id }) => id === row.emotion_final)?.label ?? row.emotion_final ?? '',
     advice: row.advice?.text ?? row.recommendation ?? '',
   }));
@@ -47,7 +48,7 @@ async function exportEntries(userId, period, requestedAt) {
   const lastDay = rows[0]?.last_day;
   const title = firstDay ? `${periods[period]} · ${firstDay} — ${lastDay}` : periods[period];
 
-  return { title, entries };
+  return { title, period, entries };
 }
 
 async function makeExport(userId, period, format, requestedAt) {

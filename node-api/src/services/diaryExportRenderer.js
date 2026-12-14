@@ -3,6 +3,8 @@ const PDFDocument = require('pdfkit');
 
 const assets = path.join(__dirname, '../assets');
 const emotions = import('../../../frontend/app/shared/helpers/emotions.js');
+const pluralRules = new Intl.PluralRules('ru');
+const summaryHeadings = { week: 'Итоги недели', month: 'Итоги месяца' };
 
 // Match the morning theme in frontend/app/styles/tokens.css.
 const colors = {
@@ -45,15 +47,82 @@ function paintPage(doc, panelTop) {
 }
 
 function writeHeader(doc, title) {
-  const left = doc.page.margins.left;
+  const { left, right } = doc.page.margins;
+  const width = doc.page.width - left - right;
   const brandSpacing = { characterSpacing: -.76, continued: true };
-  doc.font('brand').fillColor(colors.accent).fontSize(38).text('Аффек', left, 42, brandSpacing);
+  doc.font('brand').fillColor(colors.accent).fontSize(36).text('Аффек', left, 57, brandSpacing);
   doc.font('brand-t').text('т', brandSpacing);
   doc.font('brand').text('а', { characterSpacing: -.76 });
 
-  doc.font('body').fillColor(colors.accentDeep).fontSize(13)
-    .text(title, left, 105, { lineBreak: false });
-  doc.y = 165;
+  doc.font('body').fillColor(colors.muted).fontSize(13)
+    .text(title, left + 180, 71, { width: width - 180, align: 'right' });
+  doc.moveTo(left, 105).lineTo(left + width, 105).stroke(colors.border);
+  doc.y = 123;
+}
+
+function repeatedPairs(entries, emotionByLabel) {
+  const counts = new Map();
+  for (const [index, entry] of entries.entries()) {
+    const emotion = emotionByLabel.get(entry.emotion);
+    if (!emotion) continue;
+    for (const tag of entry.tags ?? []) {
+      const key = JSON.stringify([tag, emotion.id]);
+      const count = (counts.get(key)?.count ?? 0) + 1;
+      counts.set(key, { tag, emotion, count, index });
+    }
+  }
+  return [...counts.values()].filter(({ count }) => count >= 2)
+    .sort((a, b) => b.count - a.count || b.index - a.index);
+}
+
+function writeEmphasis(doc, text, x, y, size) {
+  doc.save().lineWidth(.35).strokeColor(colors.text).fillColor(colors.text).fontSize(size)
+    .text(text, x, y, { fill: true, stroke: true, lineBreak: false }).restore();
+}
+
+function writeSummary(doc, period, entries, emotionByLabel) {
+  const { left, right } = doc.page.margins;
+  const width = doc.page.width - left - right;
+  const pairs = repeatedPairs(entries, emotionByLabel);
+  const days = new Set(entries.map(({ date }) => date));
+  const metrics = [
+    [entries.length, { one: 'запись', few: 'записи', many: 'записей' }],
+    [days.size, { one: 'день', few: 'дня', many: 'дней' }],
+    [pairs.length, { one: 'паттерн', few: 'паттерна', many: 'паттернов' }],
+  ];
+  const gap = 12;
+  const cardWidth = (width - 2 * gap) / 3;
+  const top = doc.y;
+
+  writeEmphasis(doc, summaryHeadings[period] ?? 'Итоги за период', left, top, 20);
+  for (const [index, [value, labels]] of metrics.entries()) {
+    const x = left + index * (cardWidth + gap);
+    doc.roundedRect(x, top + 36, cardWidth, 92, 14).fill(colors.background);
+    writeEmphasis(doc, String(value), x + 14, top + 48, 30);
+    doc.fillColor(colors.muted).fontSize(14)
+      .text(labels[pluralRules.select(value)], x + 14, top + 92, { lineBreak: false });
+  }
+  doc.y = top + 151;
+  if (!pairs.length) return;
+
+  writeEmphasis(doc, 'Частые сочетания', left, doc.y, 20);
+  let pairTop = doc.y + 33;
+  for (const { tag, emotion } of pairs.slice(0, 2)) {
+    const label = tag.charAt(0).toUpperCase() + tag.slice(1);
+    doc.fontSize(14);
+    const tagWidth = Math.min(210, doc.widthOfString(label) + 28);
+    const emotionWidth = doc.widthOfString(emotion.label) + 39;
+    const emotionLeft = left + tagWidth + 8;
+    doc.roundedRect(left, pairTop, tagWidth, 30, 15).fill(colors.background);
+    doc.fillColor(colors.text).text(label, left + 14, pairTop + 5, { width: tagWidth - 28, height: 20, ellipsis: true });
+    const tint = doc.linearGradient(emotionLeft, 0, emotionLeft + emotionWidth, 0)
+      .stop(0, emotion.color, .33).stop(1, emotion.color, .17);
+    doc.roundedRect(emotionLeft, pairTop, emotionWidth, 30, 15).fill(tint);
+    doc.circle(emotionLeft + 13, pairTop + 15, 4).fill(emotion.color);
+    doc.fillColor(emotion.ink).text(emotion.label, emotionLeft + 24, pairTop + 5, { lineBreak: false });
+    pairTop += 38;
+  }
+  doc.y = pairTop + 16;
 }
 
 function writeDay(doc, day) {
@@ -93,7 +162,7 @@ function writeEntry(doc, entry, emotion, fillBody) {
   doc.y += 23;
 }
 
-async function renderPdf({ title, entries }) {
+async function renderPdf({ title, period, entries }) {
   const { EMOTIONS } = await emotions;
   const emotionByLabel = new Map(EMOTIONS.map((emotion) => [emotion.label, emotion]));
   return new Promise((resolve, reject) => {
@@ -117,11 +186,16 @@ async function renderPdf({ title, entries }) {
     doc.registerFont('body', path.join(assets, 'onest', 'Onest.ttf'));
     doc.registerFont('brand', path.join(assets, 'montserrat', 'MontserratAlternates-Bold.ttf'));
     doc.registerFont('brand-t', path.join(assets, 'montserrat', 'Montserrat-Bold.ttf'));
-    paintPage(doc, 146);
+    paintPage(doc, 38);
     writeHeader(doc, title);
+    writeSummary(doc, period, entries, emotionByLabel);
 
     const { left, right, bottom } = doc.page.margins;
     if (!entries.length) doc.fillColor(colors.muted).fontSize(12).text('За этот период записей нет.', left);
+    else {
+      writeEmphasis(doc, 'Записи по дням', left, doc.y, 16);
+      doc.y += 24;
+    }
 
     let day;
     for (const entry of entries) {
