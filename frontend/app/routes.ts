@@ -17,7 +17,7 @@ export default [
       ]),
       route('articles', placeholder, { id: 'articles' }),
       route('articles/:slug', placeholder, { id: 'article' }),
-      route('psy', placeholder, { id: 'psy' }),
+      route('psy', 'pages/Psychologists/Psychologists.tsx'),
       route('about', placeholder, { id: 'about' }),
       route('contacts', placeholder, { id: 'contacts' }),
       route('login', 'pages/Auth/Auth.tsx', { id: 'login' }),
